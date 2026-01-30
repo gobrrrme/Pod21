@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Order {{ order.order_uuid[:8] }} - POD21 Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Order {{ order.order_uuid[:8] }}</h1>
+    <a href="/orders" class="btn btn-secondary">Back to Orders</a>
+</div>
+
+{% if request.query_params.get('saved') %}
+<div class="alert alert-success">Changes saved.</div>
+{% endif %}
+{% if request.query_params.get('error') %}
+<div class="alert alert-danger">Error: {{ request.query_params.get('error') }}</div>
+{% endif %}
+
+<div class="grid" style="grid-template-columns: 2fr 1fr;">
+    <div>
+        <!-- Order Info -->
+        <div class="card">
+            <h2>Order Details</h2>
+            <table>
+                <tr><td style="width: 150px; color: #888;">UUID</td><td><code>{{ order.order_uuid }}</code></td></tr>
+                <tr><td style="color: #888;">File</td><td>{{ order.original_filename or order.filename }}</td></tr>
+                <tr><td style="color: #888;">Provider</td><td>{{ order.provider_name or '-' }}</td></tr>
+                <tr><td style="color: #888;">Created</td><td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else '-' }}</td></tr>
+                <tr><td style="color: #888;">Shipped</td><td>{{ order.shipped_at.strftime('%Y-%m-%d %H:%M') if order.shipped_at else '-' }}</td></tr>
+            </table>
+        </div>
+
+        <!-- Payment Info -->
+        <div class="card">
+            <h2>Payment</h2>
+            <table>
+                <tr><td style="width: 150px; color: #888;">Total</td><td><strong>{{ "{:,}".format(order.total_price_sats or 0) }} sats</strong></td></tr>
+                <tr><td style="color: #888;">Platform Fee</td><td>{{ "{:,}".format(order.platform_fee_sats or 0) }} sats</td></tr>
+                <tr><td style="color: #888;">Provider Payout</td><td>{{ "{:,}".format(order.provider_payout_sats or 0) }} sats</td></tr>
+                <tr><td style="color: #888;">Payment Status</td><td>
+                    <span class="badge badge-{% if order.payment_status == 'paid' %}success{% elif order.payment_status == 'pending' %}warning{% else %}secondary{% endif %}">
+                        {{ order.payment_status }}
+                    </span>
+                </td></tr>
+                <tr><td style="color: #888;">BTCPay Invoice</td><td><code>{{ order.btcpay_invoice_id or '-' }}</code></td></tr>
+            </table>
+        </div>
+
+        <!-- Shipping Info -->
+        {% if order.shipping_name or order.shipping_street %}
+        <div class="card">
+            <h2>Shipping Address</h2>
+            <p>
+                {{ order.shipping_name or '' }}<br>
+                {{ order.shipping_street or '' }}<br>
+                {{ order.shipping_postal_code or '' }} {{ order.shipping_city or '' }}<br>
+                {{ order.shipping_country or '' }}
+            </p>
+            {% if order.customer_email %}
+            <p style="margin-top: 10px; color: #888;">Email: {{ order.customer_email }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div>
+        <!-- Status Update -->
+        <div class="card">
+            <h2>Order Status</h2>
+            <form method="POST" action="/orders/{{ order.id }}/status">
+                <div class="form-group">
+                    <select name="status">
+                        <option value="new" {% if order.order_status == 'new' %}selected{% endif %}>New</option>
+                        <option value="assigned" {% if order.order_status == 'assigned' %}selected{% endif %}>Assigned</option>
+                        <option value="printing" {% if order.order_status == 'printing' %}selected{% endif %}>Printing</option>
+                        <option value="shipped" {% if order.order_status == 'shipped' %}selected{% endif %}>Shipped</option>
+                        <option value="delivered" {% if order.order_status == 'delivered' %}selected{% endif %}>Delivered</option>
+                        <option value="cancelled" {% if order.order_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Update Status</button>
+            </form>
+        </div>
+
+        <!-- Tracking -->
+        <div class="card">
+            <h2>Tracking</h2>
+            <form method="POST" action="/orders/{{ order.id }}/tracking">
+                <div class="form-group">
+                    <label>Tracking Number</label>
+                    <input type="text" name="tracking_number" value="{{ order.tracking_number or '' }}" placeholder="e.g. 1Z999AA10123456784">
+                </div>
+                <div class="form-group">
+                    <label>Tracking URL</label>
+                    <input type="url" name="tracking_url" value="{{ order.tracking_url or '' }}" placeholder="https://...">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Save Tracking</button>
+            </form>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="card" style="border-color: #dc3545;">
+            <h2 style="color: #dc3545;">Danger Zone</h2>
+            <form method="POST" action="/orders/{{ order.id }}/delete" onsubmit="return confirm('Delete this order permanently?');">
+                <button type="submit" class="btn btn-danger" style="width: 100%;">Delete Order</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

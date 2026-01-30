@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Configuration - POD21 Admin{% endblock %}
+
+{% block content %}
+<h2 style="margin-bottom: 1.5rem;">System Configuration</h2>
+
+{% if request.query_params.get('saved') %}
+<div class="alert alert-success">Configuration saved successfully!</div>
+{% endif %}
+
+<form method="POST" action="/config">
+    {% for category, configs in categories.items() %}
+    <div class="card">
+        <h2>{{ category | title }}</h2>
+        <div class="form-row">
+            {% for config in configs %}
+            <div class="form-group">
+                <label>
+                    {{ config.description }}
+                    {% if config.is_secret %}
+                    <span style="color: #ffc107; font-size: 0.75rem; margin-left: 5px;">&#128274;</span>
+                    {% endif %}
+                </label>
+                {% if config.is_secret %}
+                <input type="password"
+                       name="{{ config.key }}"
+                       placeholder="{% if config.has_value %}(unchanged){% else %}Enter value{% endif %}"
+                       autocomplete="new-password">
+                {% if config.has_value %}
+                <small class="text-muted" style="display: block; margin-top: 5px; font-size: 0.8rem;">Leave empty to keep existing value</small>
+                {% endif %}
+                {% else %}
+                <input type="text"
+                       name="{{ config.key }}"
+                       value="{{ config.value }}"
+                       placeholder="Enter value">
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+
+    <div style="display: flex; gap: 1rem;">
+        <button type="submit" class="btn btn-primary">Save Configuration</button>
+        <a href="/" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}

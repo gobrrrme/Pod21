@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Providers - POD21 Admin{% endblock %}
+
+{% block content %}
+<h2 style="margin-bottom: 1.5rem;">Provider Management</h2>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Location</th>
+                <th>Lightning</th>
+                <th>Nostr</th>
+                <th>Orders</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for provider in providers %}
+            <tr>
+                <td>{{ provider.id }}</td>
+                <td>
+                    <strong>{{ provider.name or 'Unnamed' }}</strong>
+                    <div class="text-muted text-small">
+                        {{ provider.created_at.strftime('%Y-%m-%d') if provider.created_at else '' }}
+                    </div>
+                </td>
+                <td>{{ provider.city or '' }}{% if provider.city and provider.country %}, {% endif %}{{ provider.country or '-' }}</td>
+                <td>
+                    {% if provider.lightning_address %}
+                    <span class="text-small">{{ provider.lightning_address[:20] }}...</span>
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if provider.nostr_pubkey %}
+                    <span class="text-small">{{ provider.nostr_pubkey[:12] }}...</span>
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+                <td>{{ provider.total_orders or 0 }}</td>
+                <td>
+                    {% if provider.status == 'approved' %}
+                    <span class="badge badge-success">Approved</span>
+                    {% elif provider.status == 'pending' %}
+                    <span class="badge badge-warning">Pending</span>
+                    {% elif provider.status == 'rejected' %}
+                    <span class="badge badge-danger">Rejected</span>
+                    {% elif provider.status == 'suspended' %}
+                    <span class="badge badge-danger">Suspended</span>
+                    {% else %}
+                    <span class="badge">{{ provider.status }}</span>
+                    {% endif %}
+                    {% if not provider.is_active %}
+                    <span class="badge badge-secondary">Inactive</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        {% if provider.status != 'approved' %}
+                        <form method="POST" action="/providers/{{ provider.id }}/approve" style="display: inline;">
+                            <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                        </form>
+                        {% endif %}
+                        {% if provider.status == 'approved' %}
+                        <form method="POST" action="/providers/{{ provider.id }}/suspend" style="display: inline;">
+                            <button type="submit" class="btn btn-warning btn-sm">Suspend</button>
+                        </form>
+                        {% elif provider.status == 'suspended' %}
+                        <form method="POST" action="/providers/{{ provider.id }}/approve" style="display: inline;">
+                            <button type="submit" class="btn btn-success btn-sm">Reactivate</button>
+                        </form>
+                        {% endif %}
+                        {% if provider.status == 'pending' %}
+                        <form method="POST" action="/providers/{{ provider.id }}/reject" style="display: inline;">
+                            <button type="submit" class="btn btn-secondary btn-sm">Reject</button>
+                        </form>
+                        {% endif %}
+                        <form method="POST" action="/providers/{{ provider.id }}/delete" style="display: inline;"
+                              onsubmit="return confirm('Delete this provider?');">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" style="text-align: center; color: #666; padding: 2rem;">
+                    No providers registered yet.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

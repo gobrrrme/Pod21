@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Orders - POD21 Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Orders</h1>
+    <div style="display: flex; gap: 10px;">
+        <a href="/orders" class="btn btn-secondary {% if not status_filter %}btn-primary{% endif %}">All</a>
+        <a href="/orders?status=new" class="btn btn-secondary {% if status_filter == 'new' %}btn-primary{% endif %}">New</a>
+        <a href="/orders?status=printing" class="btn btn-secondary {% if status_filter == 'printing' %}btn-primary{% endif %}">Printing</a>
+        <a href="/orders?status=shipped" class="btn btn-secondary {% if status_filter == 'shipped' %}btn-primary{% endif %}">Shipped</a>
+    </div>
+</div>
+
+{% if request.query_params.get('deleted') %}
+<div class="alert alert-success">Order deleted.</div>
+{% endif %}
+
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Order</th>
+                <th>File</th>
+                <th>Provider</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Payment</th>
+                <th>Created</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td>
+                    <code>{{ order.order_uuid[:8] }}</code>
+                </td>
+                <td>
+                    <span title="{{ order.original_filename or order.filename }}">
+                        {{ (order.original_filename or order.filename)[:20] }}{% if (order.original_filename or order.filename)|length > 20 %}...{% endif %}
+                    </span>
+                </td>
+                <td>
+                    {% if order.provider_name %}
+                    <a href="/providers">{{ order.provider_name }}</a>
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+                <td>{{ "{:,}".format(order.total_price_sats or 0) }} sats</td>
+                <td>
+                    <span class="badge badge-{% if order.order_status == 'shipped' %}success{% elif order.order_status == 'cancelled' %}danger{% elif order.order_status == 'printing' %}warning{% else %}secondary{% endif %}">
+                        {{ order.order_status }}
+                    </span>
+                </td>
+                <td>
+                    <span class="badge badge-{% if order.payment_status == 'paid' %}success{% elif order.payment_status == 'pending' %}warning{% else %}secondary{% endif %}">
+                        {{ order.payment_status }}
+                    </span>
+                </td>
+                <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else '-' }}</td>
+                <td>
+                    <a href="/orders/{{ order.id }}" class="btn btn-sm btn-primary">Edit</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" style="text-align: center; color: #666;">No orders found</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

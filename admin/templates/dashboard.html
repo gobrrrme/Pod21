@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - POD21 Admin{% endblock %}
+
+{% block content %}
+<h2 style="margin-bottom: 1.5rem;">Dashboard</h2>
+
+<div class="grid">
+    <div class="card">
+        <h2>Providers</h2>
+        <div class="grid" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="stat">
+                <div class="stat-value">{{ providers.approved or 0 }}</div>
+                <div class="stat-label">Approved</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">{{ providers.pending or 0 }}</div>
+                <div class="stat-label">Pending</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">{{ providers.total or 0 }}</div>
+                <div class="stat-label">Total</div>
+            </div>
+        </div>
+        <a href="/providers" class="btn btn-secondary btn-sm mt-2">Manage Providers</a>
+    </div>
+
+    <div class="card">
+        <h2>Orders</h2>
+        <div class="grid" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="stat">
+                <div class="stat-value">{{ orders.paid or 0 }}</div>
+                <div class="stat-label">Paid</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">{{ orders.shipped or 0 }}</div>
+                <div class="stat-label">Shipped</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">{{ orders.total or 0 }}</div>
+                <div class="stat-label">Total</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Quick Links</h2>
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <a href="/config" class="btn btn-primary">System Configuration</a>
+        <a href="/providers" class="btn btn-secondary">Provider Management</a>
+    </div>
+</div>
+
+<div class="card">
+    <h2>System Status</h2>
+    <table>
+        <tr>
+            <td>Admin Backend</td>
+            <td><span class="badge badge-success">Running</span></td>
+        </tr>
+        <tr>
+            <td>Database</td>
+            <td><span class="badge badge-success">Connected</span></td>
+        </tr>
+        <tr>
+            <td>Encryption</td>
+            <td>
+                {% if encryption_enabled %}
+                <span class="badge badge-success">Enabled</span>
+                {% else %}
+                <span class="badge badge-warning">Check DB_ENCRYPTION_KEY</span>
+                {% endif %}
+            </td>
+        </tr>
+    </table>
+</div>
+{% endblock %}

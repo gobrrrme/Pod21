@@ -1,0 +1,23 @@
+{
+    "error_string": "Success.",
+    "export_time": 1,
+    "plate_index": 0,
+    "prepare_time": 1,
+    "return_code": 0,
+    "sliced_plates": [
+        {
+            "id": 1,
+            "sliced_time": 4,
+            "sliced_time_with_cache": 1,
+            "triangle_count": 7530,
+            "warning_message": ""
+        }
+    ],
+    "upward_compatible_machine": [
+        "Bambu Lab P1P 0.4 nozzle",
+        "Bambu Lab X1 0.4 nozzle",
+        "Bambu Lab X1 Carbon 0.4 nozzle",
+        "Bambu Lab X1E 0.4 nozzle",
+        "Bambu Lab A1 0.4 nozzle"
+    ]
+}
