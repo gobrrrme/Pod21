@@ -11,7 +11,7 @@ Connect with 3D print providers worldwide. Pay with Bitcoin Lightning. No accoun
 ## Features
 
 - **Passwordless Authentication** - Login with your Nostr identity (NIP-07) or receive a login code via DM
-- **Bitcoin Lightning Payments** - Instant settlement via BTCPay Server integration
+- **Bitcoin Lightning Payments** - Instant settlement via BTCPay Server Integration
 - **Decentralized Messaging** - Order notifications and tracking via Nostr DMs (NIP-04/NIP-17)
 - **Browser-Based Slicing** - Upload 3MF/STL files and get instant quotes using OrcaSlicer
 - **Provider Marketplace** - Browse providers on an interactive globe, filter by location and rating
