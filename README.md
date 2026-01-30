@@ -4,7 +4,7 @@
 
 Connect with 3D print providers worldwide. Pay with Bitcoin Lightning. No accounts, no passwords, just Nostr.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 
 ## Features
 
@@ -177,7 +177,15 @@ The bot runs as the `pod21-nostr-bot` container and shares the same database and
 
 ## License
 
-MIT License - see LICENSE file for details.
+This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**.
+
+This means:
+- You can view, use, and modify the code
+- You can run your own instance
+- If you modify and run it as a network service, you **must** publish your source code
+- Any derivative work must also be AGPL-3.0
+
+See [LICENSE](LICENSE) for the full text.
 
 ## Credits
 
