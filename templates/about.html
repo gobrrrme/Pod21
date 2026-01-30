@@ -271,6 +271,11 @@
         color: #fff;
     }
 
+    .roadmap-status.done {
+        background: #00b894;
+        color: #fff;
+    }
+
     .roadmap-item p {
         color: #ccc;
         font-size: 0.95rem;
@@ -502,6 +507,14 @@
         <h2>Roadmap</h2>
         <div class="roadmap-list">
             <div class="roadmap-item">
+                <span class="roadmap-status done">DONE</span>
+                <p>Open-source Pod21 client</p>
+            </div>
+            <div class="roadmap-item">
+                <span class="roadmap-status wip">WIP</span>
+                <p>Decentralize 3D-printing</p>
+            </div>
+            <div class="roadmap-item">
                 <span class="roadmap-status wip">WIP</span>
                 <p>Nostr DM notifications for orders and tracking</p>
             </div>
@@ -520,14 +533,6 @@
             <div class="roadmap-item">
                 <span class="roadmap-status soon">soon&#8482;</span>
                 <p>Multi-material and multi-part orders</p>
-            </div>
-            <div class="roadmap-item">
-                <span class="roadmap-status planned">PLANNED</span>
-                <p>Decentralize 3D-printing</p>
-            </div>
-            <div class="roadmap-item">
-                <span class="roadmap-status planned">PLANNED</span>
-                <p>Open-source Pod21 client</p>
             </div>
         </div>
     </section>
