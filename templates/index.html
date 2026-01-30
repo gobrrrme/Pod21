@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pod21 - The Decentralized 3D Printing Network</title>
+
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Pod21 is the decentralized 3D printing marketplace. Upload your model, pick a local provider, pay with Bitcoin Lightning. No accounts, no passwords, just Nostr.">
+  <meta name="keywords" content="3D printing, decentralized, Bitcoin, Lightning Network, Nostr, marketplace, local manufacturing, STL, 3MF, makers, censorship resistant, passwordless">
+  <meta name="author" content="Pod21">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://pod21.com/">
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://pod21.com/">
+  <meta property="og:title" content="Pod21 - The Decentralized 3D Printing Network">
+  <meta property="og:description" content="Upload your 3D model, pick a local provider, pay with Bitcoin Lightning. Decentralized manufacturing powered by Nostr.">
+  <meta property="og:image" content="https://pod21.com/static/images/og-image.png">
+  <meta property="og:site_name" content="Pod21">
+  <meta property="og:locale" content="en_US">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@Printer_Gobrrr">
+  <meta name="twitter:creator" content="@Printer_Gobrrr">
+  <meta name="twitter:title" content="Pod21 - The Decentralized 3D Printing Network">
+  <meta name="twitter:description" content="Upload your 3D model, pick a local provider, pay with Bitcoin Lightning. Decentralized manufacturing powered by Nostr.">
+  <meta name="twitter:image" content="https://pod21.com/static/images/og-image.png">
+
+  <!-- Theme -->
+  <meta name="theme-color" content="#1a1a1a">
+
+  <!-- Schema.org Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Pod21",
+    "description": "Decentralized 3D printing marketplace. Upload your model, pick a local provider, pay with Bitcoin Lightning.",
+    "url": "https://pod21.com",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "creator": {
+      "@type": "Organization",
+      "name": "Pod21",
+      "url": "https://pod21.com",
+      "sameAs": [
+        "https://github.com/gobrrrme",
+        "https://x.com/Printer_Gobrrr",
+        "https://njump.me/npub1l5pxvjzhw77h86tu0sml2gxg8jpwxch7fsj6d05n7vuqpq75v34syk4q0n"
+      ]
+    }
+  }
+  </script>
+
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" type="image/png" href="/static/images/favicon-96x96.png" sizes="96x96" />
+  <link rel="icon" type="image/svg+xml" href="/static/images/favicon.svg" />
+  <link rel="shortcut icon" href="/static/images/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/images/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="POD21" />
+  <link rel="manifest" href="/static/images/site.webmanifest" />
+  <style>
+    .slice-card {
+      background: #212121;
+      border: 4px solid #000;
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 8px 8px 0px 0px rgba(0, 0, 0, 1);
+      max-width: 500px;
+      margin: 40px auto;
+    }
+
+    .slice-card h1 {
+      color: #fff;
+      margin-bottom: 20px;
+      font-size: 1.5rem;
+    }
+
+    .file-error {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .file-error.error {
+      background: #e74c3c;
+      color: white;
+    }
+
+    .file-error.success {
+      background: #00b894;
+      color: white;
+    }
+
+    .slice-card .form-group {
+      margin-bottom: 20px;
+    }
+
+    .slice-card .form-group label {
+      display: block;
+      color: #c4c4c4;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    .slice-card .form-group input[type="file"],
+    .slice-card .form-group select {
+      width: 100%;
+      padding: 12px 14px;
+      background: #1a1a1a;
+      border: 2px solid #333;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 1rem;
+    }
+
+    .slice-card .form-group select:focus,
+    .slice-card .form-group input:focus {
+      outline: none;
+      border-color: #ff931c;
+    }
+
+    .slice-card .form-hint {
+      color: #888;
+      font-size: 0.85rem;
+      margin-top: 6px;
+    }
+
+    .slice-card .submit-btn {
+      width: 100%;
+      padding: 16px;
+      background: #ff931c;
+      color: #000;
+      border: 4px solid #000;
+      border-radius: 42px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 1);
+      margin-top: 10px;
+    }
+
+    .slice-card .submit-btn:hover {
+      background: #ffaa4c;
+      transform: translate(-2px, -2px);
+      box-shadow: 8px 8px 0px 0px rgba(0, 0, 0, 1);
+    }
+
+    .slice-card .submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+<ul class="background">
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+</ul>
+
+  {% include "includes/sidebar.html" %}
+
+  <!-- Mobile Nav -->
+  <nav class="nav mobile-nav">
+    <div class="nav-container">
+      <button class="hamburger" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+          <span></span>
+          <span></span>
+          <span></span>
+      </button>
+      <a href="/" class="nav-logo">
+          <img src="/static/images/POD21.svg" alt="POD21" class="nav-logo-img">
+      </a>
+    </div>
+  </nav>
+
+  <!-- Global Drag Overlay -->
+  <div class="global-drag-overlay" id="globalDragOverlay">
+    <div class="global-drag-message">
+      <h3>Drop to Select File</h3>
+      <p>Release file to select it for upload</p>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-content">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Slicing model:</div>
+      <div class="filename" id="fileName"></div>
+      <div class="loading-subtext" id="brrrText">Brrr</div>
+    </div>
+  </div>
+
+  <div class="slice-card">
+    <h1>Slice Your File</h1>
+
+    <div class="warning-banner">
+      <p class="warning-text">Beta Software</p>
+    </div>
+
+    <form id="sliceForm" enctype="multipart/form-data">
+      <div class="form-group">
+        <label for="file">Drop file anywhere or select:</label>
+        <input type="file" name="file" id="file" accept=".stl,.3mf,.obj,.step,.stp" required>
+        <p class="form-hint">STL, 3MF, OBJ, STEP/STP (max 21MB)</p>
+        <p class="file-error" id="fileError"></p>
+      </div>
+
+      <div class="form-group">
+        <label for="quality">Print Quality:</label>
+        <select name="quality" id="quality" required>
+          {% for quality in json_dict.keys() %}
+            <option value="{{ quality }}"{% if '0.2' in quality and 'standard' in quality.lower() %} selected{% endif %}>{{ quality }}</option>
+          {% endfor %}
+        </select>
+        <p class="form-hint">Layer height and detail level</p>
+      </div>
+
+      <div class="form-group">
+        <label for="filament_type">Filament Type:</label>
+        <select name="filament_type" id="filament_type" required>
+          <option value="PLA">PLA</option>
+          <option value="PETG">PETG</option>
+        </select>
+        <p class="form-hint">Material for your print</p>
+      </div>
+
+      <button type="submit" class="submit-btn" id="submitBtn">
+        Slice!
+      </button>
+    </form>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-content">
+      <p>POD21 - The decentralized 3D printing network</p>
+      <div class="footer-social">
+        <a href="https://github.com/gobrrrme" target="_blank" rel="noopener" class="social-link" title="GitHub">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+        </a>
+        <a href="https://njump.me/npub1l5pxvjzhw77h86tu0sml2gxg8jpwxch7fsj6d05n7vuqpq75v34syk4q0n" target="_blank" rel="noopener" class="social-link" title="Nostr">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>
+        </a>
+        <a href="https://x.com/Printer_Gobrrr" target="_blank" rel="noopener" class="social-link" title="X">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+        </a>
+        <a href="https://gobrrr.me" target="_blank" rel="noopener" class="social-link" title="gobrrr.me">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+<script>
+    const allowedExtensions = ['.stl', '.3mf', '.obj', '.step', '.stp'];
+    const maxFileSize = 21 * 1024 * 1024; // 21MB
+    let brrrInterval;
+
+    // Drag and drop
+    function initDragAndDrop() {
+      const fileInput = document.getElementById('file');
+      const globalDragOverlay = document.getElementById('globalDragOverlay');
+
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        document.body.addEventListener(eventName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+        }, false);
+      });
+
+      ['dragenter', 'dragover'].forEach(eventName => {
+        document.body.addEventListener(eventName, () => {
+          globalDragOverlay.classList.add('active');
+        }, false);
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        document.body.addEventListener(eventName, () => {
+          globalDragOverlay.classList.remove('active');
+        }, false);
+      });
+
+      document.body.addEventListener('drop', e => {
+        const files = e.dataTransfer.files;
+        if (files.length) {
+          handleFiles(files);
+        }
+      }, false);
+
+      async function handleFiles(files) {
+        if (files.length > 1) {
+          showFileError('Please upload only one file at a time');
+          return;
+        }
+
+        const file = files[0];
+
+        if (file.size > maxFileSize) {
+          showFileError('File size exceeds 21MB limit');
+          return;
+        }
+
+        const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+        if (!allowedExtensions.includes(fileExtension)) {
+          showFileError('Please upload STL, 3MF, OBJ, STEP, or STP files only');
+          return;
+        }
+
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        fileInput.files = dataTransfer.files;
+
+        const event = new Event('change', { bubbles: true });
+        fileInput.dispatchEvent(event);
+
+        clearFileError();
+        showFileSuccess(`"${file.name}" selected`);
+      }
+    }
+
+    function showFileError(message) {
+      const fileError = document.getElementById('fileError');
+      fileError.textContent = message;
+      fileError.className = 'file-error error';
+      fileError.style.display = 'block';
+    }
+
+    function showFileSuccess(message) {
+      const fileError = document.getElementById('fileError');
+      fileError.textContent = message;
+      fileError.className = 'file-error success';
+      fileError.style.display = 'block';
+      setTimeout(() => {
+        if (fileError.textContent === message) {
+          fileError.style.display = 'none';
+        }
+      }, 3000);
+    }
+
+    function clearFileError() {
+      const fileError = document.getElementById('fileError');
+      fileError.style.display = 'none';
+      fileError.textContent = '';
+    }
+
+    function validateFile() {
+      const fileInput = document.getElementById('file');
+      const file = fileInput.files[0];
+
+      if (!file) {
+        showFileError('Please select a file');
+        return false;
+      }
+
+      if (file.size > maxFileSize) {
+        showFileError('File size exceeds 21MB limit');
+        return false;
+      }
+
+      const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+      if (!allowedExtensions.includes(fileExtension)) {
+        showFileError('Please upload STL, 3MF, OBJ, STEP, or STP files only');
+        return false;
+      }
+
+      return true;
+    }
+
+    function handleFormSubmit(event) {
+      event.preventDefault();
+
+      if (!validateFile()) {
+        return false;
+      }
+
+      showLoadingScreen();
+      submitFormViaAjax();
+    }
+
+    function showLoadingScreen() {
+      const overlay = document.getElementById('loadingOverlay');
+      const submitBtn = document.getElementById('submitBtn');
+      const sidebarToggle = document.getElementById('sidebarToggle');
+      const fileName = document.getElementById('file').files[0].name;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Processing...';
+
+      // Hide sidebar toggle during loading
+      if (sidebarToggle) sidebarToggle.style.display = 'none';
+
+      document.getElementById('fileName').textContent = `"${fileName}"`;
+      document.getElementById('brrrText').textContent = 'Brrr';
+
+      overlay.style.display = 'flex';
+
+      let rCount = 3;
+      clearInterval(brrrInterval);
+      brrrInterval = setInterval(() => {
+        rCount++;
+        document.getElementById('brrrText').textContent = 'Br' + 'r'.repeat(rCount);
+      }, 120);
+    }
+
+    function hideLoadingScreen() {
+      document.getElementById('loadingOverlay').style.display = 'none';
+      document.getElementById('submitBtn').disabled = false;
+      document.getElementById('submitBtn').textContent = 'Slice!';
+      // Restore sidebar toggle
+      const sidebarToggle = document.getElementById('sidebarToggle');
+      if (sidebarToggle) sidebarToggle.style.display = '';
+      clearInterval(brrrInterval);
+    }
+
+    function submitFormViaAjax() {
+      const form = document.getElementById('sliceForm');
+      const formData = new FormData(form);
+
+      fetch('/price', {
+        method: 'POST',
+        body: formData,
+        redirect: 'follow'
+      })
+      .then(response => {
+        // Get the final URL after redirect
+        const finalUrl = response.url;
+        return response.text().then(html => ({ html, finalUrl }));
+      })
+      .then(({ html, finalUrl }) => {
+        hideLoadingScreen();
+        if (html.includes('<!DOCTYPE html>') || html.includes('<html')) {
+          // Update browser URL to match the redirect destination
+          if (finalUrl && finalUrl !== window.location.href) {
+            window.history.pushState({}, '', finalUrl);
+          }
+          document.documentElement.innerHTML = html;
+          // Re-run ALL scripts in the new page (both inline and external)
+          const scripts = document.querySelectorAll('script');
+          scripts.forEach(script => {
+            const newScript = document.createElement('script');
+            if (script.src) {
+              newScript.src = script.src;
+            } else {
+              // Inline script - copy the content
+              newScript.textContent = script.textContent;
+            }
+            if (script.type) newScript.type = script.type;
+            // Remove old script and append new one to execute it
+            script.parentNode.removeChild(script);
+            document.body.appendChild(newScript);
+          });
+        } else {
+          showFileError('Error: ' + html);
+        }
+      })
+      .catch(error => {
+        hideLoadingScreen();
+        showFileError('Error: ' + error.message);
+        console.error('Error:', error);
+      });
+    }
+
+    window.addEventListener('beforeunload', () => clearInterval(brrrInterval));
+
+    // Initialize form handlers
+    document.addEventListener('DOMContentLoaded', function() {
+      initDragAndDrop();
+      document.getElementById('sliceForm').addEventListener('submit', handleFormSubmit);
+
+      document.getElementById('file').addEventListener('change', async function(e) {
+        const file = e.target.files[0];
+        clearFileError();
+
+        if (file) {
+          if (file.size > maxFileSize) {
+            showFileError('File size exceeds 21MB limit');
+            this.value = '';
+            return;
+          }
+
+          const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+          if (!allowedExtensions.includes(fileExtension)) {
+            showFileError('Please upload STL, 3MF, OBJ, STEP, or STP files only');
+            this.value = '';
+            return;
+          }
+
+          showFileSuccess(`"${file.name}" selected`);
+        }
+      });
+    });
+  </script>
+
+  <!-- Unified Sidebar JavaScript -->
+  {% include "includes/sidebar_js.html" %}
+</body>
+</html>

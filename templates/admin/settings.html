@@ -1,0 +1,431 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - Admin{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Platform Settings</h1>
+        <div class="header-actions">
+            <button id="resetDefaults" class="btn btn-secondary">Reset to Defaults</button>
+            <button id="saveAll" class="btn btn-primary">Save All Changes</button>
+        </div>
+    </div>
+
+    <div id="loading" class="loading-state">Loading settings...</div>
+    <div id="error" class="error-state" style="display: none;"></div>
+
+    <div id="settingsContainer" style="display: none;">
+        <!-- Pricing Settings -->
+        <div class="card settings-category" data-category="pricing">
+            <div class="card-header">
+                <h2>Pricing Settings</h2>
+                <span class="category-badge">pricing</span>
+            </div>
+            <div class="card-body">
+                <div class="settings-grid" id="pricing-settings"></div>
+            </div>
+        </div>
+
+        <!-- BTCPay Settings -->
+        <div class="card settings-category" data-category="btcpay">
+            <div class="card-header">
+                <h2>BTCPay Server</h2>
+                <span class="category-badge">btcpay</span>
+            </div>
+            <div class="card-body">
+                <div class="settings-grid" id="btcpay-settings"></div>
+            </div>
+        </div>
+
+        <!-- System Settings -->
+        <div class="card settings-category" data-category="system">
+            <div class="card-header">
+                <h2>System Settings</h2>
+                <span class="category-badge">system</span>
+            </div>
+            <div class="card-body">
+                <div class="settings-grid" id="system-settings"></div>
+            </div>
+        </div>
+
+        <!-- Nostr Bot Settings -->
+        <div class="card settings-category" data-category="nostr">
+            <div class="card-header">
+                <h2>Nostr Bot</h2>
+                <span class="category-badge">nostr</span>
+            </div>
+            <div class="card-body">
+                <div class="settings-grid" id="nostr-settings"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 12px;
+    }
+
+    .settings-category {
+        margin-bottom: 24px;
+    }
+
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .card-header h2 {
+        margin: 0;
+        font-size: 1.1rem;
+    }
+
+    .category-badge {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+        background: var(--accent);
+        color: var(--bg);
+        border-radius: 4px;
+        text-transform: uppercase;
+    }
+
+    .card-body {
+        padding: 20px;
+    }
+
+    .settings-grid {
+        display: grid;
+        gap: 20px;
+    }
+
+    .setting-item {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        align-items: start;
+        padding: 16px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+    }
+
+    @media (max-width: 768px) {
+        .setting-item {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .setting-info h3 {
+        margin: 0 0 4px 0;
+        font-size: 0.9rem;
+        color: var(--text);
+    }
+
+    .setting-info .description {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        margin: 0;
+    }
+
+    .setting-info .type-badge {
+        display: inline-block;
+        font-size: 0.7rem;
+        padding: 2px 6px;
+        background: var(--surface);
+        border-radius: 4px;
+        margin-top: 8px;
+        color: var(--text-secondary);
+    }
+
+    .setting-input {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .setting-input input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 0.9rem;
+    }
+
+    .setting-input input:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(255, 153, 0, 0.1);
+    }
+
+    .setting-input input.modified {
+        border-color: var(--accent);
+        background: rgba(255, 153, 0, 0.05);
+    }
+
+    .loading-state, .error-state {
+        padding: 40px;
+        text-align: center;
+        color: var(--text-secondary);
+    }
+
+    .error-state {
+        color: #ff4444;
+    }
+
+    .toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        padding: 16px 24px;
+        border-radius: 8px;
+        color: white;
+        font-weight: 500;
+        z-index: 1000;
+        animation: slideIn 0.3s ease;
+    }
+
+    .toast.success {
+        background: #22c55e;
+    }
+
+    .toast.error {
+        background: #ef4444;
+    }
+
+    @keyframes slideIn {
+        from {
+            transform: translateY(20px);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+</style>
+
+<script>
+    const API_BASE = '/api/admin';
+    let originalSettings = {};
+    let currentSettings = {};
+
+    // Get JWT token from cookie or localStorage
+    function getToken() {
+        // Try cookie first
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            const [name, value] = cookie.trim().split('=');
+            if (name === 'admin_token') return value;
+        }
+        // Try localStorage
+        return localStorage.getItem('admin_token');
+    }
+
+    async function fetchSettings() {
+        const token = getToken();
+        if (!token) {
+            window.location.href = '/admin/login';
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE}/settings`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (response.status === 401) {
+                window.location.href = '/admin/login';
+                return;
+            }
+
+            const data = await response.json();
+            if (data.success) {
+                originalSettings = JSON.parse(JSON.stringify(data.data.settings));
+                currentSettings = data.data.settings;
+                renderSettings(data.data.settings);
+            } else {
+                showError(data.message || 'Failed to load settings');
+            }
+        } catch (error) {
+            showError('Failed to load settings: ' + error.message);
+        }
+    }
+
+    function renderSettings(settings) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('settingsContainer').style.display = 'block';
+
+        for (const category in settings) {
+            const container = document.getElementById(`${category}-settings`);
+            if (!container) continue;
+
+            container.innerHTML = '';
+
+            for (const setting of settings[category]) {
+                const item = document.createElement('div');
+                item.className = 'setting-item';
+                item.innerHTML = `
+                    <div class="setting-info">
+                        <h3>${formatKey(setting.key)}</h3>
+                        <p class="description">${setting.description || 'No description'}</p>
+                        <span class="type-badge">${setting.value_type}</span>
+                    </div>
+                    <div class="setting-input">
+                        <input type="${getInputType(setting.value_type)}"
+                               id="setting-${setting.key}"
+                               data-key="${setting.key}"
+                               data-original="${setting.value}"
+                               value="${setting.value || ''}"
+                               step="${setting.value_type === 'float' ? '0.001' : '1'}">
+                    </div>
+                `;
+                container.appendChild(item);
+            }
+        }
+
+        // Add change listeners
+        document.querySelectorAll('.setting-input input').forEach(input => {
+            input.addEventListener('input', function() {
+                if (this.value !== this.dataset.original) {
+                    this.classList.add('modified');
+                } else {
+                    this.classList.remove('modified');
+                }
+            });
+        });
+    }
+
+    function formatKey(key) {
+        return key.split('_').map(word =>
+            word.charAt(0).toUpperCase() + word.slice(1)
+        ).join(' ');
+    }
+
+    function getInputType(valueType) {
+        switch (valueType) {
+            case 'int':
+            case 'float':
+                return 'number';
+            case 'bool':
+                return 'checkbox';
+            default:
+                return 'text';
+        }
+    }
+
+    async function saveAll() {
+        const token = getToken();
+        if (!token) {
+            window.location.href = '/admin/login';
+            return;
+        }
+
+        const modified = {};
+        document.querySelectorAll('.setting-input input.modified').forEach(input => {
+            modified[input.dataset.key] = input.value;
+        });
+
+        if (Object.keys(modified).length === 0) {
+            showToast('No changes to save', 'info');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE}/settings/bulk`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ settings: modified })
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                showToast(data.message, 'success');
+                // Update original values
+                document.querySelectorAll('.setting-input input.modified').forEach(input => {
+                    input.dataset.original = input.value;
+                    input.classList.remove('modified');
+                });
+            } else {
+                showToast(data.message || 'Failed to save', 'error');
+            }
+        } catch (error) {
+            showToast('Failed to save: ' + error.message, 'error');
+        }
+    }
+
+    async function resetDefaults() {
+        if (!confirm('Are you sure you want to reset all settings to defaults? This cannot be undone.')) {
+            return;
+        }
+
+        const token = getToken();
+        if (!token) {
+            window.location.href = '/admin/login';
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE}/settings/reset-defaults`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                showToast('Settings reset to defaults', 'success');
+                // Reload settings
+                await fetchSettings();
+            } else {
+                showToast(data.message || 'Failed to reset', 'error');
+            }
+        } catch (error) {
+            showToast('Failed to reset: ' + error.message, 'error');
+        }
+    }
+
+    function showError(message) {
+        document.getElementById('loading').style.display = 'none';
+        const error = document.getElementById('error');
+        error.textContent = message;
+        error.style.display = 'block';
+    }
+
+    function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Event listeners
+    document.getElementById('saveAll').addEventListener('click', saveAll);
+    document.getElementById('resetDefaults').addEventListener('click', resetDefaults);
+
+    // Load settings on page load
+    fetchSettings();
+</script>
+{% endblock %}

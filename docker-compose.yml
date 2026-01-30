@@ -1,0 +1,223 @@
+# POD21 - Bitcoin 3D Printing Marketplace
+# Multi-Container Docker Compose Stack
+#
+# Services:
+#   - db: PostgreSQL database (persistent)
+#   - slicer: OrcaSlicer service (slow to build, rarely changes)
+#   - web: FastAPI web UI (fast to build, changes often)
+#
+# Usage:
+#   Development: docker compose up -d
+#   Rebuild web only: docker compose up -d --build web
+#   Rebuild slicer only: docker compose up -d --build slicer
+
+services:
+  # ============================================
+  # PostgreSQL Database
+  # ============================================
+  db:
+    image: postgres:16-alpine
+    container_name: pod21-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pod21
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: pod21
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./migrations:/migrations:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pod21"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - pod21-network
+
+  # ============================================
+  # OrcaSlicer Service (slow build, rarely changes)
+  # ============================================
+  slicer:
+    image: pod21-slicer:dev
+    container_name: pod21-slicer
+    restart: unless-stopped
+    volumes:
+      - slicer-temp:/tmp/slicer
+      - ./files:/app/files:ro
+    environment:
+      - MAX_CONCURRENT_SLICING=${MAX_CONCURRENT_SLICING:-3}
+      - SLICING_TIMEOUT=${SLICING_TIMEOUT:-600}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - pod21-network
+
+  # ============================================
+  # Web UI (fast build, changes often)
+  # ============================================
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: pod21-web
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      # Mount for development - no rebuild needed for code changes
+      - ./templates:/app/templates:ro
+      - ./static:/app/static:ro
+      - ./routers:/app/routers:ro
+      - ./services:/app/services:ro
+      - ./db:/app/db:ro
+      - ./config.py:/app/config.py:ro
+      - ./main.py:/app/main.py:ro
+      # Persistent data
+      - web-exports:/app/exports
+    environment:
+      # Database
+      - DATABASE_URL=postgresql+asyncpg://pod21:${DB_PASSWORD}@db:5432/pod21
+      # Slicer service
+      - SLICER_URL=http://slicer:8081
+      # App settings
+      - DEBUG=${DEBUG:-false}
+      - SECRET_KEY=${SECRET_KEY:-}
+      # BTCPay Server
+      - BTCPAY_URL=${BTCPAY_URL:-https://btcpay.pod21.com}
+      - BTCPAY_API_KEY=${BTCPAY_API_KEY:-}
+      - BTCPAY_STORE_ID=${BTCPAY_STORE_ID:-}
+      - BTCPAY_WEBHOOK_SECRET=${BTCPAY_WEBHOOK_SECRET:-}
+      # Platform Settings
+      - PLATFORM_FEE_PERCENT=${PLATFORM_FEE_PERCENT:-5.0}
+      # Encryption
+      - DB_ENCRYPTION_KEY=${DB_ENCRYPTION_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      slicer:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - pod21-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.pod21.rule=Host(`pod21.com`) || Host(`www.pod21.com`)"
+      - "traefik.http.routers.pod21.tls=true"
+      - "traefik.http.routers.pod21.tls.certresolver=letsencrypt"
+      - "traefik.http.services.pod21.loadbalancer.server.port=8080"
+
+  # ============================================
+  # Nostr Bot (Order notifications via DM)
+  # ============================================
+  nostr-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile.nostrbot
+    container_name: pod21-nostr-bot
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://pod21:${DB_PASSWORD}@db:5432/pod21
+      - NOSTR_BOT_PRIVKEY=${NOSTR_BOT_PRIVKEY:-}
+      - NOSTR_RELAYS=${NOSTR_RELAYS:-ws://relay.gobrrr.me:4848,wss://relay.damus.io}
+      - DB_ENCRYPTION_KEY=${DB_ENCRYPTION_KEY:-}
+      - API_BASE_URL=${API_BASE_URL:-https://pod21.com}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - pod21-network
+
+  # ============================================
+  # Admin Backend (internal only!)
+  # Access via: ssh -L 8083:localhost:8083 user@server
+  # ============================================
+  admin:
+    build:
+      context: .
+      dockerfile: Dockerfile.admin
+    container_name: pod21-admin
+    restart: unless-stopped
+    # Internal network only - NOT exposed via Traefik/Internet
+    # Access via: http://localhost:8083
+    ports:
+      - "8083:8083"  # Accessible for external Nginx Proxy Manager
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://pod21:${DB_PASSWORD}@db:5432/pod21
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - SECRET_KEY=${SECRET_KEY:-}
+      - DB_ENCRYPTION_KEY=${DB_ENCRYPTION_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - pod21-network
+
+  # ============================================
+  # Traefik Reverse Proxy (optional)
+  # ============================================
+  traefik:
+    image: traefik:v3.0
+    container_name: pod21-traefik
+    restart: unless-stopped
+    command:
+      - "--api.dashboard=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--certificatesresolvers.letsencrypt.acme.tlschallenge=true"
+      - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:-admin@pod21.com}"
+      - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik-certs:/letsencrypt
+    networks:
+      - pod21-network
+    profiles:
+      - traefik  # Only start with: docker compose --profile traefik up
+
+# ============================================
+# Volumes (persistent data)
+# ============================================
+volumes:
+  postgres-data:
+    name: pod21-postgres-data
+  slicer-temp:
+    name: pod21-slicer-temp
+  web-exports:
+    name: pod21-web-exports
+  traefik-certs:
+    name: pod21-traefik-certs
+
+# ============================================
+# Networks
+# ============================================
+networks:
+  pod21-network:
+    name: pod21-network
+    driver: bridge

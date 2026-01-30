@@ -1,0 +1,25 @@
+{
+  "name": "Pod21 - Decentralized 3D Printing",
+  "short_name": "Pod21",
+  "description": "Upload your 3D model, pick a local provider, pay with Bitcoin Lightning.",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "/static/images/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/static/images/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "theme_color": "#1a1a1a",
+  "background_color": "#1a1a1a",
+  "display": "standalone",
+  "id": "pod21",
+  "scope": "/"
+}

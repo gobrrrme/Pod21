@@ -1,0 +1,547 @@
+{% extends "base.html" %}
+
+{% block title %}About{% endblock %}
+
+{% block head %}
+<meta name="description" content="Pod21 - The Decentralized 3D Printing Network. Learn how it works, become a provider, and join the Bitcoin-native marketplace for 3D printing.">
+<meta name="keywords" content="3D printing, decentralized, Bitcoin, Lightning Network, Nostr, censorship resistant, passwordless, pod21">
+<meta property="og:title" content="About Pod21 - The Decentralized 3D Printing Network">
+<meta property="og:description" content="Connect with local 3D print providers worldwide. Pay with Bitcoin Lightning. No accounts, no passwords, just Nostr.">
+<meta property="og:url" content="https://pod21.com/about">
+<style>
+    .about-container {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    /* Beta Warning */
+    .beta-warning {
+        background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        border: 3px solid #000;
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-bottom: 30px;
+        text-align: center;
+    }
+
+    .beta-warning p {
+        color: #fff;
+        font-weight: 600;
+        margin: 0;
+        font-size: 0.95rem;
+    }
+
+    /* Hero Section */
+    .about-hero {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .about-logo {
+        width: 140px;
+        max-width: 60%;
+        height: auto;
+        margin-bottom: 20px;
+    }
+
+    .about-hero h1 {
+        color: #fff;
+        font-size: 2.2rem;
+        margin-bottom: 15px;
+        line-height: 1.2;
+    }
+
+    .about-hero p {
+        color: #888;
+        font-size: 1.1rem;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    /* Keywords Decoration - max 3 per row */
+    .keywords-banner {
+        background: linear-gradient(135deg, #1a1a1a 0%, #0d0d0d 100%);
+        border: 2px solid #333;
+        border-radius: 16px;
+        padding: 20px;
+        margin: 30px 0;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .keywords-scroll {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        justify-items: center;
+    }
+
+    .keyword-tag {
+        background: rgba(255, 147, 28, 0.15);
+        border: 1px solid #ff931c;
+        color: #ff931c;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        white-space: nowrap;
+        text-align: center;
+    }
+
+    .keyword-tag.purple {
+        background: rgba(128, 0, 255, 0.15);
+        border-color: #8000ff;
+        color: #a855f7;
+    }
+
+    .keyword-tag.green {
+        background: rgba(0, 184, 148, 0.15);
+        border-color: #00b894;
+        color: #00b894;
+    }
+
+    /* Section Styles */
+    .about-section {
+        margin-bottom: 40px;
+    }
+
+    .about-section h2 {
+        color: #ff931c;
+        font-size: 1.4rem;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #333;
+    }
+
+    /* How It Works */
+    .steps-list {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .step-item {
+        background: #1e1e1e;
+        border: 2px solid #333;
+        border-radius: 12px;
+        padding: 20px;
+        display: flex;
+        gap: 15px;
+        align-items: flex-start;
+        transition: border-color 0.2s;
+    }
+
+    .step-item:hover {
+        border-color: #ff931c;
+    }
+
+    .step-number {
+        background: #ff931c;
+        color: #000;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        flex-shrink: 0;
+    }
+
+    .step-content h3 {
+        color: #fff;
+        font-size: 1rem;
+        margin-bottom: 5px;
+    }
+
+    .step-content p {
+        color: #888;
+        font-size: 0.9rem;
+        margin: 0;
+    }
+
+    /* Info List (used for benefits and expectations) */
+    .info-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .info-item {
+        background: #1e1e1e;
+        border: 2px solid #333;
+        border-radius: 10px;
+        padding: 15px 20px;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .info-item .icon {
+        color: #00b894;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+
+    .info-item p {
+        color: #ccc;
+        font-size: 0.95rem;
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    .info-item p strong {
+        color: #fff;
+    }
+
+    .info-item .soon-badge {
+        background: linear-gradient(135deg, #8000ff 0%, #5a0090 100%);
+        color: #fff;
+        font-size: 0.7rem;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-weight: bold;
+        margin-left: 5px;
+    }
+
+    /* CTA Button - Orange */
+    .cta-section {
+        text-align: center;
+        padding: 30px 0;
+    }
+
+    .cta-btn {
+        display: inline-block;
+        background: linear-gradient(135deg, #ff931c 0%, #e67e00 100%);
+        border: 3px solid #000;
+        color: #000;
+        padding: 16px 40px;
+        border-radius: 30px;
+        font-size: 1.1rem;
+        font-weight: bold;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+    .cta-btn:hover {
+        background: linear-gradient(135deg, #ffaa4c 0%, #ff931c 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(255, 147, 28, 0.3);
+    }
+
+    /* Roadmap */
+    .roadmap-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .roadmap-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        background: #1a1a1a;
+        border-radius: 10px;
+    }
+
+    .roadmap-status {
+        font-size: 0.75rem;
+        padding: 4px 10px;
+        border-radius: 15px;
+        font-weight: bold;
+        min-width: 60px;
+        text-align: center;
+    }
+
+    .roadmap-status.wip {
+        background: #f39c12;
+        color: #000;
+    }
+
+    .roadmap-status.soon {
+        background: linear-gradient(135deg, #8000ff 0%, #5a0090 100%);
+        color: #fff;
+    }
+
+    .roadmap-status.planned {
+        background: #555;
+        color: #fff;
+    }
+
+    .roadmap-item p {
+        color: #ccc;
+        font-size: 0.95rem;
+        margin: 0;
+    }
+
+    /* Support Section */
+    .support-section {
+        background: linear-gradient(135deg, #1e1e1e 0%, #151515 100%);
+        border: 2px solid #333;
+        border-radius: 16px;
+        padding: 30px;
+        text-align: center;
+    }
+
+    .support-section h2 {
+        border: none;
+        padding-bottom: 0;
+    }
+
+    .support-section p {
+        color: #888;
+        margin-bottom: 20px;
+    }
+
+    .donate-btn {
+        display: inline-block;
+        background: linear-gradient(135deg, #ff931c 0%, #e67e00 100%);
+        border: 3px solid #000;
+        border-radius: 12px;
+        padding: 14px 28px;
+        color: #000;
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-decoration: none;
+    }
+
+    .donate-btn:hover {
+        background: linear-gradient(135deg, #ffaa4c 0%, #ff931c 100%);
+        transform: translateY(-2px);
+    }
+
+    @media (max-width: 600px) {
+        .about-hero h1 {
+            font-size: 1.6rem;
+        }
+
+        .keywords-scroll {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .keyword-tag {
+            font-size: 0.75rem;
+            padding: 6px 12px;
+        }
+
+        .step-item {
+            flex-direction: column;
+        }
+    }
+
+    @media (max-width: 400px) {
+        .keywords-scroll {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* ToS Link */
+    .tos-link {
+        text-align: center;
+        color: #666;
+        font-size: 0.85rem;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px solid #333;
+    }
+
+    .tos-link a {
+        color: #888;
+        text-decoration: none;
+    }
+
+    .tos-link a:hover {
+        color: #ff931c;
+        text-decoration: underline;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="about-container">
+    <!-- Beta Warning -->
+    <div class="beta-warning">
+        <p>Beta software - bugs and breaking changes may occur at any time</p>
+    </div>
+
+    <!-- Hero -->
+    <div class="about-hero">
+        <img src="/static/images/POD21.svg" alt="Pod21" class="about-logo">
+        <h1>The Decentralized 3D Printing Network</h1>
+        <p>Connect with 3D print providers worldwide. Pay with Bitcoin Lightning.<br>No accounts, no passwords, just Nostr.</p>
+    </div>
+
+    <!-- Keywords Banner -->
+    <div class="keywords-banner">
+        <div class="keywords-scroll">
+            <span class="keyword-tag">decentralized</span>
+            <span class="keyword-tag purple">passwordless</span>
+            <span class="keyword-tag green">censorship resistant</span>
+            <span class="keyword-tag">instant settlement</span>
+            <span class="keyword-tag purple">built on lightning</span>
+            <span class="keyword-tag green">nostr native</span>
+        </div>
+    </div>
+
+    <!-- How It Works -->
+    <section class="about-section">
+        <h2>How It Works</h2>
+        <div class="steps-list">
+            <div class="step-item">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>Upload Your Model</h3>
+                    <p>Drop your 3MF or STL file. We slice it instantly with PrusaSlicer.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>Choose Quality & Material</h3>
+                    <p>Select layer height and filament type. See print time and cost estimates.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>Pick a Provider</h3>
+                    <p>Browse providers on the globe. Filter by location, price, and rating.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h3>Pay with Lightning</h3>
+                    <p>Scan the invoice with any Lightning wallet. Instant, global, no chargebacks.</p>
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <h3>Provider Ships to You</h3>
+                    <p>Provider gets notified via Nostr DM, prints your part, and ships it directly.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Provider Benefits -->
+    <section class="about-section">
+        <h2>What You Get - Provider Benefits</h2>
+        <div class="info-list">
+            <div class="info-item">
+                <span class="icon">&#10003;</span>
+                <p>Get paid instantly in the hardest money on earth for doing what you love.</p>
+            </div>
+            <div class="info-item">
+                <span class="icon">&#10003;</span>
+                <p>We <strong>currently</strong> take 5% of order value as platform fee.</p>
+            </div>
+            <div class="info-item">
+                <span class="icon">&#10003;</span>
+                <p>Get paid to your lightning address after submitting order tracking.</p>
+            </div>
+            <div class="info-item">
+                <span class="icon">&#10003;</span>
+                <p>This is not a static fee rate, a halving system will be implemented.<span class="soon-badge">soon&#8482;</span></p>
+            </div>
+            <div class="info-item">
+                <span class="icon">&#10003;</span>
+                <p>A nostr and lightning native, censorship resistant 3D printing platform connecting you to customers.</p>
+            </div>
+            <div class="info-item">
+                <span class="icon">&#10003;</span>
+                <p>Built for makers by makers, 100% passwordless, secure and convenient to use.</p>
+            </div>
+            <div class="info-item">
+                <span class="icon">&#10003;</span>
+                <p>Our <a href="https://njump.me/npub1p0d28pw4jhu22xfehsvzcc95rkqg32tkq8epe5ma5kpyzz09wsuqu4f8tq" target="_blank" rel="noopener" style="color: #a855f7; text-decoration: none; font-weight: 500;">Nostr Bot</a> helps you keep track of orders and marks them as shipped.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Provider Expectations -->
+    <section class="about-section">
+        <h2>What We Expect From Our Providers</h2>
+        <div class="info-list">
+            <div class="info-item">
+                <span class="icon">&#10003;</span>
+                <p>A focus on print quality and proper packaging and shipping should be the standard.</p>
+            </div>
+            <div class="info-item">
+                <span class="icon">&#10003;</span>
+                <p>Our reputation based approach incentivizes and rewards honest trades.</p>
+            </div>
+            <div class="info-item">
+                <span class="icon">&#10003;</span>
+                <p>Nostr based means reviews are events and thus backed up to our relay.</p>
+            </div>
+            <div class="info-item">
+                <span class="icon">&#10003;</span>
+                <p>This means all reviews are forever, the good, the bad and the ugly.</p>
+            </div>
+            <div class="info-item">
+                <span class="icon">&#10003;</span>
+                <p>Of course this doesn't matter, because all our providers are awesome.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <div class="cta-section">
+        <a href="/provider/register" class="cta-btn">Register as Provider</a>
+    </div>
+
+    <!-- Roadmap -->
+    <section class="about-section">
+        <h2>Roadmap</h2>
+        <div class="roadmap-list">
+            <div class="roadmap-item">
+                <span class="roadmap-status wip">WIP</span>
+                <p>Nostr DM notifications for orders and tracking</p>
+            </div>
+            <div class="roadmap-item">
+                <span class="roadmap-status wip">WIP</span>
+                <p>Order status page with live tracking</p>
+            </div>
+            <div class="roadmap-item">
+                <span class="roadmap-status soon">soon&#8482;</span>
+                <p>Nostr event based provider rating</p>
+            </div>
+            <div class="roadmap-item">
+                <span class="roadmap-status soon">soon&#8482;</span>
+                <p>Volume based fee halving system</p>
+            </div>
+            <div class="roadmap-item">
+                <span class="roadmap-status soon">soon&#8482;</span>
+                <p>Multi-material and multi-part orders</p>
+            </div>
+            <div class="roadmap-item">
+                <span class="roadmap-status planned">PLANNED</span>
+                <p>Decentralize 3D-printing</p>
+            </div>
+            <div class="roadmap-item">
+                <span class="roadmap-status planned">PLANNED</span>
+                <p>Open-source Pod21 client</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Support -->
+    <section class="about-section support-section">
+        <h2>Support Pod21</h2>
+        <p>Pod21 is built by Bitcoiners for Bitcoiners. If you find it useful, consider sending some sats.</p>
+        <a href="https://pay.fomozon.com/api/v1/invoices?storeId=35dDR1YGpiaFqGpZma6JLtNc2pH4fPX9v1ffq2EudfRZ&checkoutDesc=Donate+Sats&price=1&currency=SATS&defaultPaymentMethod=BTC-LN" target="_blank" rel="noopener" class="donate-btn">
+            &#9889; Donate via Lightning
+        </a>
+    </section>
+
+    <!-- ToS Link -->
+    <p class="tos-link">By using Pod21 you are agreeing to our <a href="/tos">ToS</a>.</p>
+</div>
+{% endblock %}

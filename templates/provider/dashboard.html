@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}Provider Dashboard{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Profile Header with Nostr Info -->
+    <div class="profile-header">
+        {% if provider.nostr_picture %}
+            <img src="{{ provider.nostr_picture }}" alt="{{ provider.name }}" class="profile-avatar">
+        {% elif provider.logo_url %}
+            <img src="{{ provider.logo_url }}" alt="{{ provider.name }}" class="profile-avatar">
+        {% else %}
+            <div class="profile-avatar-placeholder">{{ provider.name[0] | upper }}</div>
+        {% endif %}
+
+        <div class="profile-header-info">
+            <h1>{{ provider.name }}</h1>
+            {% if provider.nostr_nip05 %}
+                <p class="provider-nip05" style="color: #ff931c; font-size: 0.9rem; margin: 0 0 5px 0;">{{ provider.nostr_nip05 }}</p>
+            {% endif %}
+            <p class="provider-npub">{{ shorten_npub(npub, 16) if npub else '' }}</p>
+            {% if provider.nostr_about or provider.bio %}
+                <p class="profile-bio">{{ provider.nostr_about or provider.bio }}</p>
+            {% endif %}
+        </div>
+
+        <div class="profile-header-status">
+            <div class="provider-status status-{{ provider.status }}">
+                {{ provider.status | capitalize }}
+            </div>
+        </div>
+    </div>
+
+    {% if provider.status == 'pending' %}
+    <div class="alert alert-warning">
+        <strong>Account Pending:</strong> Your account is awaiting approval. You'll receive orders once approved.
+    </div>
+    {% endif %}
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-value">{{ provider.total_orders }}</span>
+            <span class="stat-label">Total Orders</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value">{{ pending_orders | length }}</span>
+            <span class="stat-label">Pending</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value">{{ active_orders | length }}</span>
+            <span class="stat-label">In Progress</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value">{{ "%.1f" | format(provider.rating) }}</span>
+            <span class="stat-label">Rating</span>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="dashboard-section">
+        <h2 class="section-title">Quick Actions</h2>
+        <div class="action-grid">
+            <a href="/provider/orders" class="action-card">
+                <span class="action-icon">&#128230;</span>
+                <span class="action-label">View Orders</span>
+            </a>
+            <a href="/provider/profile?pubkey={{ provider.nostr_pubkey }}" class="action-card">
+                <span class="action-icon">&#9881;</span>
+                <span class="action-label">Edit Profile</span>
+            </a>
+            <a href="/provider/api-keys" class="action-card">
+                <span class="action-icon">&#128273;</span>
+                <span class="action-label">API Keys</span>
+            </a>
+            <a href="/provider/earnings" class="action-card">
+                <span class="action-icon">&#9889;</span>
+                <span class="action-label">Earnings</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2 class="section-title">Recent Orders</h2>
+            <a href="/provider/orders" class="section-link">View All</a>
+        </div>
+
+        {% if orders %}
+        <div class="orders-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>File</th>
+                        <th>Material</th>
+                        <th>Status</th>
+                        <th>Amount</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders[:5] %}
+                    <tr>
+                        <td>
+                            <a href="/provider/orders/{{ order.order_uuid }}">
+                                {{ order.order_uuid[:8] }}...
+                            </a>
+                        </td>
+                        <td>{{ order.original_filename or order.filename }}</td>
+                        <td>{{ order.material_type }}</td>
+                        <td>
+                            <span class="status-badge status-{{ order.order_status.value }}">
+                                {{ order.order_status.value }}
+                            </span>
+                        </td>
+                        <td>{{ "{:,}".format(order.provider_payout_sats).replace(",", " ") }} Sats</td>
+                        <td>{{ order.created_at.strftime('%Y-%m-%d') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>No orders yet. Once approved, customers will find you on the globe!</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Materials & Shipping Settings -->
+    <div class="dashboard-section">
+        <h2 class="section-title">Print Settings</h2>
+
+        <form id="settingsForm" style="margin-top: 20px;">
+            <input type="hidden" name="pubkey" value="{{ provider.nostr_pubkey }}">
+
+            <!-- Filament Types -->
+            <div style="margin-bottom: 25px;">
+                <label style="color: #c4c4c4; font-weight: 500; display: block; margin-bottom: 12px;">Filament Types Available</label>
+                <div style="display: flex; gap: 25px; flex-wrap: wrap;">
+                    {% set material_types = materials | map(attribute='material_type') | list if materials else [] %}
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="materials" value="PLA" {% if 'PLA' in material_types %}checked{% endif %}>
+                        <span class="checkbox-custom"></span>
+                        PLA
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="materials" value="PETG" {% if 'PETG' in material_types %}checked{% endif %}>
+                        <span class="checkbox-custom"></span>
+                        PETG
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="materials" value="ABS" {% if 'ABS' in material_types %}checked{% endif %}>
+                        <span class="checkbox-custom"></span>
+                        ABS
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="materials" value="TPU" {% if 'TPU' in material_types %}checked{% endif %}>
+                        <span class="checkbox-custom"></span>
+                        TPU
+                    </label>
+                </div>
+            </div>
+
+            <!-- Shipping Cost -->
+            <div style="margin-bottom: 25px;">
+                <label style="color: #c4c4c4; font-weight: 500; display: block; margin-bottom: 12px;">Shipping Cost (Satoshis)</label>
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    <input type="number" name="shipping_cost_sats" value="{{ provider.shipping_cost_sats or 0 }}" min="0"
+                           style="background: #1a1a1a; border: 2px solid #333; border-radius: 10px; padding: 12px 15px; color: #fff; font-size: 1rem; width: 200px;">
+                    <span style="color: #888; font-size: 0.9rem;">Sats</span>
+                </div>
+                <p style="color: #666; font-size: 0.85rem; margin-top: 8px;">This will be added to the order total when a customer selects you as provider</p>
+            </div>
+
+            <button type="submit" class="pod-btn pod-btn--primary" id="saveSettingsBtn">
+                Save Settings
+            </button>
+            <span id="saveStatus" style="margin-left: 15px; color: #00b894; display: none;">Saved!</span>
+        </form>
+    </div>
+
+    <!-- Contact & Location -->
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2 class="section-title">Contact & Location</h2>
+            <a href="/provider/profile?pubkey={{ provider.nostr_pubkey }}" class="section-link">Edit</a>
+        </div>
+        <div class="info-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+            <div class="info-item" style="background: #1a1a1a; padding: 15px; border-radius: 12px; border: 2px solid #333;">
+                <span style="color: #888; font-size: 0.85rem; display: block; margin-bottom: 5px;">Location</span>
+                <span style="color: #fff; font-size: 1rem;">{{ provider.city }}{% if provider.country %}, {{ provider.country }}{% endif %}</span>
+            </div>
+            <div class="info-item" style="background: #1a1a1a; padding: 15px; border-radius: 12px; border: 2px solid #333;">
+                <span style="color: #888; font-size: 0.85rem; display: block; margin-bottom: 5px;">Lightning Address</span>
+                <span style="color: #ff931c; font-size: 1rem; word-break: break-all;">{{ provider.lightning_address }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('settingsForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const btn = document.getElementById('saveSettingsBtn');
+    const status = document.getElementById('saveStatus');
+    const pubkey = this.querySelector('input[name="pubkey"]').value;
+
+    // Get selected materials
+    const materials = Array.from(this.querySelectorAll('input[name="materials"]:checked'))
+        .map(cb => cb.value);
+
+    // Get shipping cost
+    const shippingCost = parseInt(this.querySelector('input[name="shipping_cost_sats"]').value) || 0;
+
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+    status.style.display = 'none';
+
+    try {
+        const response = await fetch('/provider/settings/update', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                pubkey: pubkey,
+                materials: materials,
+                shipping_cost_sats: shippingCost
+            })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            status.textContent = 'Saved!';
+            status.style.color = '#00b894';
+            status.style.display = 'inline';
+            setTimeout(() => { status.style.display = 'none'; }, 3000);
+        } else {
+            status.textContent = 'Error: ' + (result.error || 'Failed to save');
+            status.style.color = '#e74c3c';
+            status.style.display = 'inline';
+        }
+    } catch (error) {
+        status.textContent = 'Error: ' + error.message;
+        status.style.color = '#e74c3c';
+        status.style.display = 'inline';
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Save Settings';
+});
+</script>
+{% endblock %}

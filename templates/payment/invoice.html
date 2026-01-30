@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Invoice - Order #{{ order.order_uuid[:8] }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Invoice #{{ order.order_uuid[:8] }}</h1>
+        <a href="/payment/{{ order.order_uuid }}/status" class="btn btn-secondary">
+            Back to Order
+        </a>
+    </div>
+
+    <div class="invoice-container">
+        <div class="invoice-header">
+            <div class="invoice-brand">
+                <h2>POD21</h2>
+                <p>Bitcoin 3D Printing</p>
+            </div>
+            <div class="invoice-meta">
+                <p><strong>Invoice Date:</strong> {{ order.created_at.strftime('%Y-%m-%d') if order.created_at else '' }}</p>
+                <p><strong>Order ID:</strong> {{ order.order_uuid }}</p>
+                {% if btcpay_invoice %}
+                <p><strong>BTCPay Invoice:</strong> {{ btcpay_invoice.id }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="invoice-parties">
+            <div class="party">
+                <h4>From</h4>
+                <p>POD21.com</p>
+                <p class="text-muted">Print on Demand</p>
+            </div>
+            {% if provider %}
+            <div class="party">
+                <h4>Print Provider</h4>
+                <p>{{ provider.name }}</p>
+                <p class="text-muted">
+                    {{ provider.state }}{% if provider.state and provider.country %}, {% endif %}{{ provider.country }}
+                </p>
+            </div>
+            {% endif %}
+        </div>
+
+        <table class="invoice-table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Details</th>
+                    <th class="text-right">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <strong>3D Print Service</strong>
+                        <br>
+                        <span class="text-muted">{{ order.original_filename or order.filename }}</span>
+                    </td>
+                    <td>
+                        <span class="detail-tag">{{ order.quality }}</span>
+                        <span class="detail-tag">{{ order.material_type }}</span>
+                        {% if order.color %}
+                        <span class="detail-tag">{{ order.color }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-right">{{ "{:,}".format(order.total_price_sats).replace(",", " ") }} Sats</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr class="subtotal">
+                    <td colspan="2">Subtotal</td>
+                    <td class="text-right">{{ "{:,}".format(order.total_price_sats).replace(",", " ") }} Sats</td>
+                </tr>
+                <tr class="fee-row">
+                    <td colspan="2">Provider Payout (95%)</td>
+                    <td class="text-right">{{ "{:,}".format(order.provider_payout_sats).replace(",", " ") }} Sats</td>
+                </tr>
+                <tr class="fee-row">
+                    <td colspan="2">Platform Fee (5%)</td>
+                    <td class="text-right">{{ "{:,}".format(order.platform_fee_sats).replace(",", " ") }} Sats</td>
+                </tr>
+                <tr class="total">
+                    <td colspan="2"><strong>Total</strong></td>
+                    <td class="text-right"><strong>{{ "{:,}".format(order.total_price_sats).replace(",", " ") }} Sats</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div class="invoice-status">
+            <div class="status-row">
+                <span>Payment Status</span>
+                <span class="payment-badge {{ order.payment_status.value }}">{{ order.payment_status.value }}</span>
+            </div>
+            {% if order.paid_at %}
+            <div class="status-row">
+                <span>Paid At</span>
+                <span>{{ order.paid_at }}</span>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if order.payment_status.value != 'paid' %}
+        <div class="invoice-actions">
+            <a href="/checkout/{{ order.order_uuid }}/pay" class="btn btn-primary btn-large">
+                <span class="lightning-icon">&#9889;</span>
+                Pay Invoice
+            </a>
+        </div>
+        {% endif %}
+
+        <div class="invoice-footer">
+            <p class="text-muted">
+                Payment via Bitcoin Lightning Network. All amounts in Satoshis (1 BTC = 100,000,000 Sats).
+            </p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .invoice-container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 40px;
+    }
+
+    .invoice-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 40px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .invoice-brand h2 {
+        margin-bottom: 4px;
+    }
+
+    .invoice-brand p {
+        color: var(--text-muted);
+    }
+
+    .invoice-meta {
+        text-align: right;
+    }
+
+    .invoice-meta p {
+        margin-bottom: 4px;
+        color: var(--text-secondary);
+    }
+
+    .invoice-parties {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+        margin-bottom: 32px;
+    }
+
+    .party h4 {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        margin-bottom: 8px;
+    }
+
+    .party p {
+        margin-bottom: 4px;
+    }
+
+    .invoice-table {
+        margin-bottom: 32px;
+    }
+
+    .invoice-table th {
+        background: var(--bg-secondary);
+    }
+
+    .invoice-table .text-right {
+        text-align: right;
+    }
+
+    .detail-tag {
+        display: inline-block;
+        padding: 2px 8px;
+        background: var(--bg-secondary);
+        border-radius: var(--radius-sm);
+        font-size: 0.8rem;
+        margin-right: 4px;
+        margin-bottom: 4px;
+    }
+
+    .invoice-table tfoot .subtotal td {
+        padding-top: 16px;
+        border-top: 2px solid var(--border-color);
+    }
+
+    .invoice-table tfoot .fee-row td {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+
+    .invoice-table tfoot .total td {
+        padding-top: 12px;
+        border-top: 1px solid var(--border-color);
+        font-size: 1.1rem;
+    }
+
+    .invoice-status {
+        background: var(--bg-secondary);
+        border-radius: var(--radius-md);
+        padding: 16px;
+        margin-bottom: 24px;
+    }
+
+    .status-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+    }
+
+    .invoice-actions {
+        text-align: center;
+        margin-bottom: 24px;
+    }
+
+    .invoice-footer {
+        text-align: center;
+        padding-top: 24px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    @media (max-width: 768px) {
+        .invoice-container {
+            padding: 24px;
+        }
+
+        .invoice-header {
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .invoice-meta {
+            text-align: left;
+        }
+
+        .invoice-parties {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}

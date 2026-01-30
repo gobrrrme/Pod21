@@ -1,0 +1,143 @@
+<!-- Sidebar Toggle Button -->
+<button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()" aria-label="Toggle menu">
+    <span class="toggle-arrow">&laquo;</span>
+</button>
+
+<!-- Off-Canvas Sidebar -->
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <a href="/" class="sidebar-logo">
+            <img src="/static/images/POD21.svg" alt="POD21" class="logo-img-large">
+        </a>
+    </div>
+
+    <nav class="sidebar-nav">
+        <!-- Main Navigation -->
+        <div class="sidebar-section">
+            <a href="/" class="sidebar-link">
+                <span class="sidebar-icon">&#128190;</span>
+                <span>Upload STL</span>
+            </a>
+            <a href="/providers" class="sidebar-link">
+                <span class="sidebar-icon">&#127760;</span>
+                <span>Find Providers</span>
+            </a>
+            <a href="/about" class="sidebar-link">
+                <span class="sidebar-icon">&#9432;</span>
+                <span>About</span>
+            </a>
+        </div>
+
+        <!-- Provider Section (shown when provider logged in) -->
+        <div class="sidebar-section provider-only" id="providerNav" style="display: none;">
+            <div class="sidebar-section-title">Provider Dashboard</div>
+            <a href="/provider/dashboard" class="sidebar-link">
+                <span class="sidebar-icon">&#128200;</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="/provider/orders" class="sidebar-link">
+                <span class="sidebar-icon">&#128230;</span>
+                <span>Orders</span>
+            </a>
+            <a href="/provider/earnings" class="sidebar-link">
+                <span class="sidebar-icon">&#9889;</span>
+                <span>Earnings</span>
+            </a>
+            <a href="/provider/api-keys" class="sidebar-link">
+                <span class="sidebar-icon">&#128273;</span>
+                <span>API Keys</span>
+            </a>
+        </div>
+
+        <!-- User Section (shown when user logged in) -->
+        <div class="sidebar-section user-only" id="userNav" style="display: none;">
+            <div class="sidebar-section-title">My Account</div>
+            <a href="/user/dashboard" class="sidebar-link">
+                <span class="sidebar-icon">&#128200;</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="/user/orders" class="sidebar-link">
+                <span class="sidebar-icon">&#128230;</span>
+                <span>My Orders</span>
+            </a>
+            <a href="/user/profile" class="sidebar-link">
+                <span class="sidebar-icon">&#128100;</span>
+                <span>Profile</span>
+            </a>
+        </div>
+
+        <!-- User Guest Section (shown when user NOT logged in) -->
+        <div class="sidebar-section user-guest-only" id="userGuestNav">
+            <div class="sidebar-section-title">Account</div>
+            <a href="/user/login" class="sidebar-link">
+                <span class="sidebar-icon">&#128274;</span>
+                <span>Sign In</span>
+            </a>
+        </div>
+
+        <!-- Provider Guest Section (shown when provider NOT logged in) -->
+        <div class="sidebar-section provider-guest-only" id="providerGuestNav">
+            <div class="sidebar-section-title">For Providers</div>
+            <a href="/provider/register" class="sidebar-link">
+                <span class="sidebar-icon">&#10133;</span>
+                <span>Become a Provider</span>
+            </a>
+            <a href="/provider/login" class="sidebar-link">
+                <span class="sidebar-icon">&#128274;</span>
+                <span>Provider Login</span>
+            </a>
+        </div>
+
+        <!-- Admin Section (shown when admin logged in) -->
+        <div class="sidebar-section admin-only" id="adminNav" style="display: none;">
+            <div class="sidebar-section-title">Admin</div>
+            <a href="/admin/dashboard" class="sidebar-link">
+                <span class="sidebar-icon">&#128200;</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="/admin/providers" class="sidebar-link">
+                <span class="sidebar-icon">&#128100;</span>
+                <span>Providers</span>
+            </a>
+            <a href="/admin/orders" class="sidebar-link">
+                <span class="sidebar-icon">&#128230;</span>
+                <span>Orders</span>
+            </a>
+            <a href="/admin/settings" class="sidebar-link">
+                <span class="sidebar-icon">&#9881;</span>
+                <span>Settings</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Provider Profile (bottom of sidebar when logged in) -->
+    <div class="sidebar-footer provider-only" id="providerProfile" style="display: none;">
+        <div class="sidebar-profile">
+            <div class="sidebar-profile-avatar" id="providerAvatar">P</div>
+            <div class="sidebar-profile-info">
+                <span class="sidebar-profile-name" id="providerName">Provider</span>
+                <span class="sidebar-profile-status" id="providerStatus"></span>
+            </div>
+        </div>
+        <button class="sidebar-logout-btn" onclick="logoutProvider()">
+            Logout
+        </button>
+    </div>
+
+    <!-- User Profile (bottom of sidebar when user logged in) -->
+    <div class="sidebar-footer user-only" id="userProfile" style="display: none;">
+        <div class="sidebar-profile">
+            <div class="sidebar-profile-avatar" id="userAvatar">U</div>
+            <div class="sidebar-profile-info">
+                <span class="sidebar-profile-name" id="userName">User</span>
+                <span class="sidebar-profile-status" id="userNip05"></span>
+            </div>
+        </div>
+        <button class="sidebar-logout-btn" onclick="logoutUser()">
+            Logout
+        </button>
+    </div>
+</aside>
+
+<!-- Sidebar Overlay (for mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>

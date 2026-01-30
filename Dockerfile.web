@@ -1,0 +1,55 @@
+# POD21 Web UI Service
+# FastAPI application (without OrcaSlicer)
+
+FROM python:3.12-slim-bookworm
+
+LABEL maintainer="POD21 <info@pod21.com>"
+LABEL description="POD21 Web UI"
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+# Install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip install --no-cache-dir asyncpg psycopg2-binary
+
+# Create app user
+RUN useradd -m -s /bin/bash pod21
+
+# Copy application code
+COPY --chown=pod21:pod21 *.py /app/
+COPY --chown=pod21:pod21 routers/ /app/routers/
+COPY --chown=pod21:pod21 db/ /app/db/
+COPY --chown=pod21:pod21 services/ /app/services/
+
+# Copy static assets and templates (can be overridden by volume mount)
+COPY --chown=pod21:pod21 static/ /app/static/
+COPY --chown=pod21:pod21 templates/ /app/templates/
+
+# Copy files directory for price calculations
+COPY --chown=pod21:pod21 files/ /app/files/
+
+# Create directories
+RUN mkdir -p /app/temp /app/exports /app/data \
+    && chown -R pod21:pod21 /app
+
+USER pod21
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8080/health || exit 1
+
+# Install curl for healthcheck
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+USER pod21
+
+ENV DEBUG=false
+
+CMD ["python3", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]

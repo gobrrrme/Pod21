@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}POD21{% endblock %} - The decentralized 3D printing network</title>
+
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="{% block description %}Pod21 is the decentralized 3D printing marketplace. Upload your model, pick a local provider, pay with Bitcoin Lightning. No accounts, no passwords, just Nostr.{% endblock %}">
+    <meta name="keywords" content="3D printing, decentralized, Bitcoin, Lightning Network, Nostr, marketplace, local manufacturing, STL, 3MF, makers, censorship resistant, passwordless">
+    <meta name="author" content="Pod21">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://pod21.com{% block canonical %}{{ request.path }}{% endblock %}">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://pod21.com{% block og_url %}{{ request.path }}{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}Pod21 - The Decentralized 3D Printing Network{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Upload your 3D model, pick a local provider, pay with Bitcoin Lightning. Decentralized manufacturing powered by Nostr.{% endblock %}">
+    <meta property="og:image" content="{% block og_image %}https://pod21.com/static/images/og-image.png{% endblock %}">
+    <meta property="og:site_name" content="Pod21">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Printer_Gobrrr">
+    <meta name="twitter:creator" content="@Printer_Gobrrr">
+    <meta name="twitter:title" content="{% block twitter_title %}Pod21 - The Decentralized 3D Printing Network{% endblock %}">
+    <meta name="twitter:description" content="{% block twitter_description %}Upload your 3D model, pick a local provider, pay with Bitcoin Lightning. Decentralized manufacturing powered by Nostr.{% endblock %}">
+    <meta name="twitter:image" content="{% block twitter_image %}https://pod21.com/static/images/og-image.png{% endblock %}">
+
+    <!-- Theme & PWA -->
+    <meta name="theme-color" content="#1a1a1a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Pod21">
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/png" href="/static/images/favicon-96x96.png" sizes="96x96">
+    <link rel="icon" type="image/svg+xml" href="/static/images/favicon.svg">
+    <link rel="shortcut icon" href="/static/images/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/images/apple-touch-icon.png">
+    <link rel="manifest" href="/static/images/site.webmanifest">
+
+    <!-- Preconnect & Styles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+
+    <!-- Schema.org Structured Data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Pod21",
+        "description": "Decentralized 3D printing marketplace. Upload your model, pick a local provider, pay with Bitcoin Lightning.",
+        "url": "https://pod21.com",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        },
+        "creator": {
+            "@type": "Organization",
+            "name": "Pod21",
+            "url": "https://pod21.com",
+            "sameAs": [
+                "https://github.com/gobrrrme",
+                "https://x.com/Printer_Gobrrr",
+                "https://njump.me/npub1l5pxvjzhw77h86tu0sml2gxg8jpwxch7fsj6d05n7vuqpq75v34syk4q0n"
+            ]
+        }
+    }
+    </script>
+
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <!-- Animated Background -->
+    <ul class="background">
+       <li></li><li></li><li></li><li></li><li></li>
+       <li></li><li></li><li></li><li></li><li></li>
+    </ul>
+
+    <!-- Unified Sidebar -->
+    {% include "includes/sidebar.html" %}
+
+    <!-- Mobile Nav (only visible on mobile when sidebar is hidden) -->
+    <nav class="nav mobile-nav">
+        <div class="nav-container">
+            <button class="hamburger" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <a href="/" class="nav-logo">
+                <img src="/static/images/POD21.svg" alt="POD21" class="nav-logo-img">
+            </a>
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    {% if flash_messages %}
+        <div class="flash-messages">
+            {% for category, message in flash_messages %}
+                <div class="flash-message flash-{{ category }}">
+                    {{ message }}
+                    <button class="flash-close" onclick="this.parentElement.remove()">&times;</button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>POD21 - The decentralized 3D printing network</p>
+            <div class="footer-social">
+                <a href="https://github.com/gobrrrme" target="_blank" rel="noopener" class="social-link" title="GitHub">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                </a>
+                <a href="https://njump.me/npub1l5pxvjzhw77h86tu0sml2gxg8jpwxch7fsj6d05n7vuqpq75v34syk4q0n" target="_blank" rel="noopener" class="social-link" title="Nostr">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>
+                </a>
+                <a href="https://x.com/Printer_Gobrrr" target="_blank" rel="noopener" class="social-link" title="X">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                </a>
+                <a href="https://gobrrr.me" target="_blank" rel="noopener" class="social-link" title="gobrrr.me">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Unified Sidebar JavaScript -->
+    {% include "includes/sidebar_js.html" %}
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

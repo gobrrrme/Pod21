@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+
+{% block title %}Order #{{ order.order_uuid[:8] }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Order #{{ order.order_uuid[:8] }}</h1>
+        <a href="/user/orders" class="btn btn-secondary">Back to Orders</a>
+    </div>
+
+    <!-- Order Status Timeline -->
+    <div class="order-timeline">
+        <div class="timeline-step {{ 'active' if order.payment_status.value == 'paid' else 'pending' if order.payment_status.value == 'pending' else '' }}">
+            <div class="step-icon">1</div>
+            <div class="step-label">Paid</div>
+        </div>
+        <div class="timeline-connector {{ 'active' if order.order_status.value in ['assigned', 'printing', 'shipped', 'delivered'] else '' }}"></div>
+        <div class="timeline-step {{ 'active' if order.order_status.value in ['assigned', 'printing', 'shipped', 'delivered'] else '' }}">
+            <div class="step-icon">2</div>
+            <div class="step-label">Assigned</div>
+        </div>
+        <div class="timeline-connector {{ 'active' if order.order_status.value in ['printing', 'shipped', 'delivered'] else '' }}"></div>
+        <div class="timeline-step {{ 'active' if order.order_status.value in ['printing', 'shipped', 'delivered'] else '' }}">
+            <div class="step-icon">3</div>
+            <div class="step-label">Printing</div>
+        </div>
+        <div class="timeline-connector {{ 'active' if order.order_status.value in ['shipped', 'delivered'] else '' }}"></div>
+        <div class="timeline-step {{ 'active' if order.order_status.value in ['shipped', 'delivered'] else '' }}">
+            <div class="step-icon">4</div>
+            <div class="step-label">Shipped</div>
+        </div>
+        <div class="timeline-connector {{ 'active' if order.order_status.value == 'delivered' else '' }}"></div>
+        <div class="timeline-step {{ 'active' if order.order_status.value == 'delivered' else '' }}">
+            <div class="step-icon">5</div>
+            <div class="step-label">Delivered</div>
+        </div>
+    </div>
+
+    <!-- Rejection Notice (when provider rejected) -->
+    {% if order.order_status.value == 'new' and order.payment_status.value == 'paid' %}
+    <div class="alert alert-warning">
+        <h3>Order Needs Reassignment</h3>
+        <p>The previous provider could not fulfill this order. You can choose a new provider or cancel for a full refund.</p>
+    </div>
+    {% endif %}
+
+    <div class="order-detail-grid">
+        <!-- Order Info -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Order Details</h2>
+                <span class="status-badge status-{{ order.order_status.value }}">
+                    {{ order.order_status.value }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="detail-row">
+                    <span class="label">Order ID</span>
+                    <span class="value"><code>{{ order.order_uuid }}</code></span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">File</span>
+                    <span class="value">{{ order.original_filename or order.filename }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Quality</span>
+                    <span class="value">{{ order.quality }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Material</span>
+                    <span class="value">{{ order.material_type }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Color</span>
+                    <span class="value">{{ order.color or 'Default' }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Created</span>
+                    <span class="value">{{ order.created_at }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Info -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Payment</h2>
+                <span class="payment-badge {{ order.payment_status.value }}">
+                    {{ order.payment_status.value }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="detail-row">
+                    <span class="label">Print Cost</span>
+                    <span class="value">{{ "{:,}".format(order.base_price_sats).replace(",", " ") }} Sats</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Shipping</span>
+                    <span class="value">{{ "{:,}".format(order.shipping_cost_sats).replace(",", " ") }} Sats</span>
+                </div>
+                <div class="detail-row highlight">
+                    <span class="label">Total</span>
+                    <span class="value amount">{{ "{:,}".format(order.total_price_sats).replace(",", " ") }} Sats</span>
+                </div>
+                {% if order.paid_at %}
+                <div class="detail-row">
+                    <span class="label">Paid At</span>
+                    <span class="value">{{ order.paid_at }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Provider Info -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Provider</h2>
+            </div>
+            <div class="card-body">
+                {% if order.provider %}
+                <div class="detail-row">
+                    <span class="label">Name</span>
+                    <span class="value">{{ order.provider.name }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Location</span>
+                    <span class="value">
+                        {{ order.provider.state }}{% if order.provider.state and order.provider.country %}, {% endif %}{{ order.provider.country }}
+                    </span>
+                </div>
+                {% else %}
+                <p class="text-muted">No provider assigned</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Shipping Info -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Shipping</h2>
+            </div>
+            <div class="card-body">
+                {% if order.shipping_name %}
+                <div class="shipping-address">
+                    <p>{{ order.shipping_name }}</p>
+                    <p>{{ order.shipping_street }}</p>
+                    <p>{{ order.shipping_postal_code }} {{ order.shipping_city }}</p>
+                    <p>{{ order.shipping_country }}</p>
+                </div>
+                {% else %}
+                <p class="text-muted">No shipping address</p>
+                {% endif %}
+
+                {% if order.tracking_number %}
+                <div class="tracking-info">
+                    <div class="detail-row">
+                        <span class="label">Tracking Number</span>
+                        <span class="value"><code>{{ order.tracking_number }}</code></span>
+                    </div>
+                    {% if order.tracking_url %}
+                    <a href="{{ order.tracking_url }}" target="_blank" class="btn btn-small btn-secondary">
+                        Track Package
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if order.shipped_at %}
+                <div class="detail-row">
+                    <span class="label">Shipped At</span>
+                    <span class="value">{{ order.shipped_at }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions for rejected orders -->
+    {% if order.order_status.value == 'new' and order.payment_status.value == 'paid' %}
+    <div class="rejection-actions">
+        <div class="card">
+            <div class="card-header">
+                <h2>Choose Action</h2>
+            </div>
+            <div class="card-body">
+                <div class="action-options">
+                    <div class="action-option">
+                        <h3>Select New Provider</h3>
+                        <p>Choose another provider to print your order. Shipping costs may vary.</p>
+                        <a href="/user/orders/{{ order.order_uuid }}/select-provider" class="btn btn-primary">
+                            Select Provider
+                        </a>
+                    </div>
+                    <div class="action-divider">or</div>
+                    <div class="action-option">
+                        <h3>Cancel & Refund</h3>
+                        <p>Cancel the order and receive a full refund of {{ "{:,}".format(order.total_price_sats).replace(",", " ") }} Sats.</p>
+                        <button type="button" class="btn btn-danger" onclick="cancelOrder()">
+                            Cancel for Refund
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Refund Status -->
+    {% if order.payment_status.value == 'refund_pending' %}
+    <div class="alert alert-info">
+        <h3>Refund Pending</h3>
+        <p>Your refund of {{ "{:,}".format(order.refund_amount_sats).replace(",", " ") }} Sats is being processed.</p>
+    </div>
+    {% elif order.payment_status.value == 'refunded' %}
+    <div class="alert alert-success">
+        <h3>Refunded</h3>
+        <p>Your refund of {{ "{:,}".format(order.refund_amount_sats).replace(",", " ") }} Sats has been sent.</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .order-timeline {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 32px;
+        padding: 24px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+    }
+
+    .timeline-step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        opacity: 0.4;
+    }
+
+    .timeline-step.active {
+        opacity: 1;
+    }
+
+    .step-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--bg-secondary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+
+    .timeline-step.active .step-icon {
+        background: var(--accent);
+        color: var(--bg-primary);
+    }
+
+    .step-label {
+        font-size: 0.85rem;
+    }
+
+    .timeline-connector {
+        width: 60px;
+        height: 2px;
+        background: var(--border-color);
+        margin: 0 8px;
+    }
+
+    .timeline-connector.active {
+        background: var(--accent);
+    }
+
+    .order-detail-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+        margin-bottom: 24px;
+    }
+
+    .alert {
+        padding: 20px;
+        border-radius: var(--radius-md);
+        margin-bottom: 24px;
+    }
+
+    .alert h3 {
+        margin-bottom: 8px;
+    }
+
+    .alert-warning {
+        background: rgba(241, 196, 15, 0.1);
+        border: 1px solid #f1c40f;
+    }
+
+    .alert-info {
+        background: rgba(52, 152, 219, 0.1);
+        border: 1px solid #3498db;
+    }
+
+    .alert-success {
+        background: rgba(46, 204, 113, 0.1);
+        border: 1px solid #2ecc71;
+    }
+
+    .rejection-actions .action-options {
+        display: flex;
+        align-items: center;
+        gap: 32px;
+    }
+
+    .action-option {
+        flex: 1;
+        text-align: center;
+        padding: 24px;
+    }
+
+    .action-option h3 {
+        margin-bottom: 12px;
+    }
+
+    .action-option p {
+        color: var(--text-muted);
+        margin-bottom: 16px;
+    }
+
+    .action-divider {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+
+    .shipping-address {
+        margin-bottom: 16px;
+    }
+
+    .shipping-address p {
+        margin-bottom: 4px;
+    }
+
+    .tracking-info {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    @media (max-width: 768px) {
+        .order-detail-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .order-timeline {
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .timeline-connector {
+            display: none;
+        }
+
+        .rejection-actions .action-options {
+            flex-direction: column;
+        }
+
+        .action-divider {
+            margin: 16px 0;
+        }
+    }
+</style>
+
+<script>
+function getToken() {
+    const cookies = document.cookie.split(';');
+    for (let cookie of cookies) {
+        const [name, value] = cookie.trim().split('=');
+        if (name === 'user_token') return value;
+    }
+    return localStorage.getItem('user_token');
+}
+
+async function cancelOrder() {
+    if (!confirm('Are you sure you want to cancel this order? You will receive a full refund.')) {
+        return;
+    }
+
+    const token = getToken();
+    if (!token) {
+        window.location.href = '/user/login';
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/user/orders/{{ order.order_uuid }}/cancel', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            alert('Order cancelled. Refund is being processed.');
+            window.location.reload();
+        } else {
+            alert(data.message || data.detail || 'Failed to cancel order');
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+</script>
+{% endblock %}

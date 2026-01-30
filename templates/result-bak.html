@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OrcApi - Sliced</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<ul class="background">
+   <li></li><li></li><li></li><li></li><li></li>
+   <li></li><li></li><li></li><li></li><li></li>
+</ul>
+
+<div class="container">
+    <div class="header">
+        <div class="success-badge">SLICING SUCCESSFUL</div>
+        <h1>Print Calculation Complete</h1>
+        <p class="subtitle">File "{{ original_filename }}" sliced and priced</p>
+    </div>
+
+    <div class="cards-row">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Print Settings</h2>
+            </div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Quality Profile</span>
+                    <span class="info-value">{{quality}}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Filament Type</span>
+                    <span class="info-value">
+                        <span class="filament-badge">{{filament_type}}</span>
+                    </span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Max Z Height</span>
+                    <span class="info-value">{{max_z}} mm</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Material Usage</h2>
+            </div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Filament Used</span>
+                    <span class="info-value">{{filament['used_m']}} m</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Material Weight</span>
+                    <span class="info-value">{{filament['used_g']}} g</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Model Weight</span>
+                    <span class="info-value">
+                        {% if model_weight %}
+                            {{model_weight}} g
+                        {% else %}
+                            <span class="text-muted">~{{ "%.1f"|format((filament['used_g']|float) * 0.8) }} g</span>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Time Analysis</h2>
+            </div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Model Print Time</span>
+                    <span class="info-value">{{model_time}} <span class="highlight">({{model_time_in_min}} min)</span></span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Total Time</span>
+                    <span class="info-value">{{total_time}} <span class="highlight">({{total_time_in_min}} min)</span></span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">First Layer Time</span>
+                    <span class="info-value">{{first_layer_time}} <span class="highlight">({{first_layer_time_in_min}} min)</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card price-card">
+        <div class="card-header">
+            <h2 class="card-title">Cost Breakdown &amp; Order</h2>
+        </div>
+        <div class="price-breakdown">
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Material Cost</span>
+                    <span class="info-value">{{material_cost}}&euro;</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Electricity Cost</span>
+                    <span class="info-value">{{electricity_cost}}&euro;</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Maintenance Cost</span>
+                    <span class="info-value">{{maintenance_cost}}&euro;</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Printer Usage</span>
+                    <span class="info-value">{{printer_cost}}&euro;</span>
+                </div>
+            </div>
+
+            <!-- Trennlinie nach Printer Usage -->
+            <hr class="price-separator">
+
+            <div class="price-action-row">
+                <div class="color-selector">
+                    <label for="colorSelect">Choose Filament Color:</label>
+                    <select id="colorSelect" name="color">
+                        <option value="black">Black (Schwarz)</option>
+                        <option value="orange">Orange</option>
+                        <option value="white">White (Weiss)</option>
+                    </select>
+                </div>
+                
+                <form action="/add-to-cart" method="POST" class="inline-form center-button" target="_blank" id="printForm">
+                    <!-- Hidden field for selected color -->
+                    <input type="hidden" name="color" id="hiddenColor" value="black">
+                    <input type="hidden" name="total_price" value="{{ total_cost }}">
+                    <input type="hidden" name="filename" value="{{ original_filename }}">
+                    <input type="hidden" name="material" value="{{ filament_type.upper() }}">
+                    <input type="hidden" name="print_time" value="{{ total_time }}">
+                    <input type="hidden" name="filament_used" value="{{ filament['used_g'] }} g ({{ filament['used_m'] }} m)">
+                    <input type="hidden" name="quality" value="{{ quality }}">
+                    <input type="hidden" name="max_z" value="{{ max_z }}">
+                    <input type="hidden" name="material_cost" value="{{ material_cost }}">
+                    <input type="hidden" name="electricity_cost" value="{{ electricity_cost }}">
+                    <input type="hidden" name="maintenance_cost" value="{{ maintenance_cost }}">
+                    <input type="hidden" name="printer_cost" value="{{ printer_cost }}">
+                    {% if model_weight %}
+                    <input type="hidden" name="model_weight" value="{{ model_weight }}">
+                    {% endif %}
+                    
+                    <button type="submit" class="get-printed-btn">Get it Printed</button>
+                </form>
+                
+                <div class="total-price-right">
+                    <strong>Total: {{total_cost}}&euro;</strong>
+                </div>
+            </div>
+
+            <!-- Spacer between button and messages -->
+            <div style="margin-top: 20px; margin-bottom: 10px;">
+                <div class="error-message" id="errorMessage"></div>
+                <div class="success-message" id="successMessage"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="warning-banner">
+        <p class="warning-text">This API is in beta! Prices shown are estimates and results may vary.</p>
+    </div>
+
+    <div class="action-buttons">
+        <button class="btn-secondary" onclick="window.history.back()">
+            &larr; Upload Another File
+        </button>
+        <a href="/static/downloads/output.3mf" class="btn-primary" download>
+            &darr; Download 3MF
+        </a>
+    </div>
+</div>
+
+<div class="footer">
+    powered by python and <a href="https://github.com/SoftFever/OrcaSlicer/" target="_blank" rel="noopener noreferrer">orcaslicer</a>
+</div>
+
+<!-- JavaScript to sync color selector with hidden field -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const colorSelect = document.getElementById('colorSelect');
+    const hiddenColor = document.getElementById('hiddenColor');
+    
+    if (colorSelect && hiddenColor) {
+        // Sync color selection with hidden field
+        colorSelect.addEventListener('change', function() {
+            hiddenColor.value = this.value;
+            console.log('Color selected:', this.value);
+        });
+        
+        // Set initial value
+        hiddenColor.value = colorSelect.value;
+        console.log('Initial color:', colorSelect.value);
+    }
+});
+</script>
+
+</body>
+</html>

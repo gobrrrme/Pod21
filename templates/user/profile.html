@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Profile</h1>
+        <a href="/user/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    <div class="profile-grid">
+        <!-- Profile Info -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Nostr Profile</h2>
+                <button type="button" class="btn btn-small btn-secondary" onclick="fetchNostrProfile()">
+                    Refresh from Nostr
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="profile-display">
+                    {% if user.nostr_picture %}
+                    <img src="{{ user.nostr_picture }}" alt="Profile" class="profile-picture-large">
+                    {% else %}
+                    <div class="profile-picture-placeholder-large">
+                        {{ user.nostr_name[0] if user.nostr_name else '?' }}
+                    </div>
+                    {% endif %}
+                    <div class="profile-details">
+                        <h3>{{ user.nostr_name or 'Anonymous' }}</h3>
+                        {% if user.nostr_nip05 %}
+                        <p class="nip05">{{ user.nostr_nip05 }}</p>
+                        {% endif %}
+                        <p class="pubkey"><code>{{ user.nostr_pubkey }}</code></p>
+                        {% if user.nostr_about %}
+                        <p class="about">{{ user.nostr_about }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lightning Address -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Lightning Address</h2>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Used for refunds when orders are cancelled.</p>
+                <form id="lightningForm" onsubmit="saveLightningAddress(event)">
+                    <div class="form-group">
+                        <label>Lightning Address</label>
+                        <input type="text" name="lightning_address" id="lightningAddress"
+                               value="{{ user.lightning_address or '' }}"
+                               placeholder="you@wallet.com">
+                        <span class="form-hint">e.g., you@getalby.com, you@walletofsatoshi.com</span>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save Address</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Account Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Account</h2>
+            </div>
+            <div class="card-body">
+                <div class="detail-row">
+                    <span class="label">Member Since</span>
+                    <span class="value">{{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '-' }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Last Login</span>
+                    <span class="value">{{ user.last_login.strftime('%Y-%m-%d %H:%M') if user.last_login else '-' }}</span>
+                </div>
+
+                <div class="danger-zone">
+                    <h4>Danger Zone</h4>
+                    <p class="text-muted">Permanently delete your account and all associated data.</p>
+                    <button type="button" class="btn btn-danger" onclick="deleteAccount()">
+                        Delete Account
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .profile-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+    }
+
+    .profile-grid > .card:first-child {
+        grid-column: span 2;
+    }
+
+    .profile-display {
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+    }
+
+    .profile-picture-large {
+        width: 120px;
+        height: 120px;
+        border-radius: var(--radius-md);
+        object-fit: cover;
+    }
+
+    .profile-picture-placeholder-large {
+        width: 120px;
+        height: 120px;
+        border-radius: var(--radius-md);
+        background: var(--accent-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        font-weight: bold;
+        color: var(--accent);
+    }
+
+    .profile-details h3 {
+        margin-bottom: 8px;
+    }
+
+    .profile-details .nip05 {
+        color: var(--accent);
+        margin-bottom: 8px;
+    }
+
+    .profile-details .pubkey {
+        font-size: 0.8rem;
+        margin-bottom: 12px;
+    }
+
+    .profile-details .pubkey code {
+        word-break: break-all;
+    }
+
+    .profile-details .about {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+
+    .form-group {
+        margin-bottom: 16px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 500;
+    }
+
+    .form-group input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: var(--bg-primary);
+        color: var(--text-primary);
+    }
+
+    .form-hint {
+        display: block;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin-top: 4px;
+    }
+
+    .danger-zone {
+        margin-top: 32px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .danger-zone h4 {
+        color: var(--danger);
+        margin-bottom: 8px;
+    }
+
+    .danger-zone p {
+        margin-bottom: 16px;
+    }
+
+    @media (max-width: 768px) {
+        .profile-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .profile-grid > .card:first-child {
+            grid-column: span 1;
+        }
+
+        .profile-display {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+    }
+</style>
+
+<script>
+function getToken() {
+    const cookies = document.cookie.split(';');
+    for (let cookie of cookies) {
+        const [name, value] = cookie.trim().split('=');
+        if (name === 'user_token') return value;
+    }
+    return localStorage.getItem('user_token');
+}
+
+async function saveLightningAddress(e) {
+    e.preventDefault();
+
+    const token = getToken();
+    if (!token) {
+        window.location.href = '/user/login';
+        return;
+    }
+
+    const address = document.getElementById('lightningAddress').value;
+
+    try {
+        const response = await fetch('/api/user/me', {
+            method: 'PATCH',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ lightning_address: address })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            alert('Lightning address saved');
+        } else {
+            alert(data.message || 'Failed to save');
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+
+async function fetchNostrProfile() {
+    if (!window.nostr) {
+        alert('No Nostr extension found');
+        return;
+    }
+
+    try {
+        const pubkey = await window.nostr.getPublicKey();
+
+        // Fetch profile from Nostr relays
+        // This is a simplified version - in production you'd query multiple relays
+        const profileEvent = await window.nostr.getRelayMeta?.() || null;
+
+        // For now, just refresh the page
+        alert('Profile refresh not yet implemented. Use your Nostr client to update your profile.');
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+
+async function deleteAccount() {
+    if (!confirm('Are you sure you want to delete your account? This cannot be undone.')) {
+        return;
+    }
+
+    if (!confirm('This will delete your account and all associated data. Type "DELETE" to confirm.')) {
+        return;
+    }
+
+    const token = getToken();
+    if (!token) {
+        window.location.href = '/user/login';
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/user/me', {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            localStorage.removeItem('user_token');
+            document.cookie = 'user_token=; Max-Age=0; path=/';
+            alert('Account deleted');
+            window.location.href = '/';
+        } else {
+            alert(data.message || 'Failed to delete account');
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+</script>
+{% endblock %}

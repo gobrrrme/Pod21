@@ -1,0 +1,792 @@
+{% extends "base.html" %}
+
+{% block title %}Complete Registration{% endblock %}
+
+{% block head %}
+<style>
+    .registration-container {
+        max-width: 700px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .registration-card {
+        background: #212121;
+        border: 4px solid #000;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 8px 8px 0px 0px rgba(0, 0, 0, 1);
+    }
+
+    .profile-header {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #333;
+    }
+
+    .profile-picture {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: #333;
+        border: 3px solid #ff931c;
+        object-fit: cover;
+    }
+
+    .profile-picture-placeholder {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #333, #444);
+        border: 3px solid #ff931c;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        color: #666;
+    }
+
+    .profile-info h2 {
+        color: #fff;
+        margin-bottom: 5px;
+    }
+
+    .profile-info .pubkey {
+        color: #888;
+        font-family: monospace;
+        font-size: 0.85rem;
+    }
+
+    .profile-info .nip05 {
+        color: #ff931c;
+        font-size: 0.9rem;
+        margin-top: 4px;
+    }
+
+    .profile-loading {
+        color: #888;
+        font-size: 0.85rem;
+        font-style: italic;
+    }
+
+    .form-section {
+        margin-bottom: 30px;
+    }
+
+    .section-title {
+        color: #ff931c;
+        font-size: 1.1rem;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #333;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: block;
+        color: #c4c4c4;
+        margin-bottom: 8px;
+        font-weight: 500;
+    }
+
+    .form-group label .required {
+        color: #ff931c;
+    }
+
+    .form-group input[type="text"],
+    .form-group input[type="url"],
+    .form-group input[type="email"],
+    .form-group input[type="number"],
+    .form-group textarea {
+        width: 100%;
+        padding: 14px 16px;
+        background: #1a1a1a;
+        border: 2px solid #333;
+        border-radius: 10px;
+        color: #fff;
+        font-size: 1rem;
+        transition: all 0.2s ease;
+        box-sizing: border-box;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: #ff931c;
+        box-shadow: 0 0 0 3px rgba(255, 147, 28, 0.1);
+    }
+
+    .form-group input::placeholder,
+    .form-group textarea::placeholder {
+        color: #666;
+    }
+
+    .form-group textarea {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+    .form-hint {
+        color: #888;
+        font-size: 0.85rem;
+        margin-top: 6px;
+    }
+
+    .form-hint a {
+        color: #ff931c;
+    }
+
+    .location-wrapper {
+        position: relative;
+    }
+
+    .location-wrapper .tooltip-icon {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 24px;
+        height: 24px;
+        background: #444;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        color: #fff;
+        cursor: help;
+        font-weight: bold;
+    }
+
+    .location-wrapper .tooltip-icon:hover::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 100%;
+        right: 0;
+        background: #333;
+        color: #fff;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        font-weight: normal;
+        width: 220px;
+        margin-bottom: 8px;
+        z-index: 10;
+        line-height: 1.4;
+        border: 1px solid #444;
+    }
+
+    .location-suggestions {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: #1a1a1a;
+        border: 2px solid #ff931c;
+        border-top: none;
+        border-radius: 0 0 10px 10px;
+        max-height: 250px;
+        overflow-y: auto;
+        z-index: 100;
+        display: none;
+    }
+
+    .location-suggestions.show {
+        display: block;
+    }
+
+    .location-suggestion {
+        padding: 14px 16px;
+        cursor: pointer;
+        border-bottom: 1px solid #333;
+        color: #c4c4c4;
+        font-size: 0.9rem;
+        transition: background 0.2s;
+    }
+
+    .location-suggestion:last-child {
+        border-bottom: none;
+    }
+
+    .location-suggestion:hover {
+        background: #252525;
+        color: #fff;
+    }
+
+    .location-searching {
+        padding: 14px 16px;
+        color: #888;
+        font-style: italic;
+        text-align: center;
+    }
+
+    .checkbox-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 12px;
+    }
+
+    .checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        background: #1a1a1a;
+        border: 2px solid #333;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .checkbox-item:hover {
+        border-color: #555;
+    }
+
+    .checkbox-item input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: #ff931c;
+    }
+
+    .checkbox-item input[type="checkbox"]:checked + .checkbox-label {
+        color: #ff931c;
+    }
+
+    .checkbox-label {
+        color: #c4c4c4;
+        font-size: 0.95rem;
+    }
+
+    .submit-btn {
+        width: 100%;
+        padding: 16px;
+        background: #ff931c;
+        color: #000;
+        border: 4px solid #000;
+        border-radius: 42px;
+        font-size: 1.1rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 1);
+        margin-top: 20px;
+    }
+
+    .submit-btn:hover {
+        background: #ffaa4c;
+        transform: translate(-2px, -2px);
+        box-shadow: 8px 8px 0px 0px rgba(0, 0, 0, 1);
+    }
+
+    .submit-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 1);
+    }
+
+    .error-message {
+        background: #e74c3c;
+        color: white;
+        padding: 12px;
+        border-radius: 8px;
+        margin-top: 15px;
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="registration-container">
+    <div class="registration-card">
+        <div class="profile-header">
+            <div id="profilePicture" class="profile-picture-placeholder">?</div>
+            <div class="profile-info">
+                <h2 id="profileName">Loading profile...</h2>
+                <div class="nip05" id="profileNip05"></div>
+                <div class="pubkey">{{ npub }}</div>
+                <div class="profile-loading" id="profileLoading">Fetching Nostr profile...</div>
+            </div>
+        </div>
+
+        <form method="POST" action="/api/provider/register" id="registrationForm">
+            <input type="hidden" name="pubkey" value="{{ pubkey }}">
+            <input type="hidden" name="latitude" id="latitude" value="">
+            <input type="hidden" name="longitude" id="longitude" value="">
+            <input type="hidden" name="city" id="city" value="">
+            <input type="hidden" name="state" id="state" value="">
+            <input type="hidden" name="country" id="country" value="">
+            <!-- Nostr profile data (populated by JS) -->
+            <input type="hidden" name="nostr_name" id="nostr_name" value="">
+            <input type="hidden" name="nostr_picture" id="nostr_picture" value="">
+            <input type="hidden" name="nostr_nip05" id="nostr_nip05" value="">
+            <input type="hidden" name="nostr_about" id="nostr_about" value="">
+
+            <div class="form-section">
+                <h3 class="section-title">Business Information</h3>
+
+                <div class="form-group">
+                    <label for="name">Business Name <span class="required">*</span></label>
+                    <input type="text" id="name" name="name" required
+                           placeholder="Your 3D printing business name">
+                </div>
+
+                <div class="form-group">
+                    <label for="bio">About Your Service</label>
+                    <textarea id="bio" name="bio"
+                              placeholder="Tell customers about your printing capabilities, turnaround time, specialties..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="website_url">Website <span class="required">*</span></label>
+                    <input type="url" id="website_url" name="website_url" required
+                           placeholder="https://your-website.com">
+                    <p class="form-hint">Your business website or online shop</p>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3 class="section-title">Location</h3>
+
+                <div class="form-group">
+                    <label for="address">Address <span class="required">*</span></label>
+                    <div class="location-wrapper">
+                        <input type="text" id="address" name="address_display" required
+                               placeholder="Start typing your city or address..." autocomplete="off">
+                        <span class="tooltip-icon" data-tooltip="Customers will only see your state/region and country, not your exact address.">?</span>
+                        <div class="location-suggestions" id="locationSuggestions"></div>
+                    </div>
+                    <p class="form-hint">Type at least 3 characters to search</p>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3 class="section-title">Payment</h3>
+
+                <div class="form-group">
+                    <label for="lightning_address">Lightning Address <span class="required">*</span></label>
+                    <input type="text" id="lightning_address" name="lightning_address" required
+                           placeholder="yourname@getalby.com">
+                    <p class="form-hint">
+                        You'll receive 95% of each order directly here.
+                        <a href="https://lightningaddress.com" target="_blank">What's a Lightning Address?</a>
+                    </p>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3 class="section-title">Available Materials</h3>
+
+                <div class="checkbox-grid">
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="materials" value="PLA" checked>
+                        <span class="checkbox-label">PLA</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="materials" value="PETG">
+                        <span class="checkbox-label">PETG</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="materials" value="ABS">
+                        <span class="checkbox-label">ABS</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="materials" value="TPU">
+                        <span class="checkbox-label">TPU</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="materials" value="Nylon">
+                        <span class="checkbox-label">Nylon</span>
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="submit-btn" id="submitBtn">Complete Registration</button>
+            <div class="error-message" id="errorMessage"></div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const pubkey = '{{ pubkey }}';
+
+// Nostr relays to query for profile
+const NOSTR_RELAYS = [
+    'wss://relay.damus.io',
+    'wss://relay.nostr.band',
+    'wss://nos.lol',
+    'wss://relay.primal.net'
+];
+
+// Fetch Nostr profile directly from relays
+async function fetchNostrProfile() {
+    const profileName = document.getElementById('profileName');
+    const profileNip05 = document.getElementById('profileNip05');
+    const profilePicture = document.getElementById('profilePicture');
+    const profileLoading = document.getElementById('profileLoading');
+
+    console.log('Fetching Nostr profile for pubkey:', pubkey);
+
+    // Try WebSocket connections to relays
+    for (const relayUrl of NOSTR_RELAYS) {
+        try {
+            const profile = await fetchProfileFromRelay(relayUrl, pubkey);
+            if (profile) {
+                console.log('Profile found from relay:', relayUrl, profile);
+                applyProfile(profile, profileName, profileNip05, profilePicture, profileLoading);
+                return;
+            }
+        } catch (e) {
+            console.log('Relay error:', relayUrl, e.message);
+        }
+    }
+
+    // Fallback: try API endpoints
+    const apiEndpoints = [
+        `https://api.nostr.band/v0/profiles/${pubkey}`,
+        `https://nostr.band/api/v0/profiles/${pubkey}`
+    ];
+
+    for (const endpoint of apiEndpoints) {
+        try {
+            console.log('Trying API:', endpoint);
+            const response = await fetch(endpoint, {
+                headers: { 'Accept': 'application/json' }
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                let profile = null;
+                if (data.profiles && data.profiles.length > 0) {
+                    profile = data.profiles[0].profile || data.profiles[0];
+                } else if (data.profile) {
+                    profile = data.profile;
+                } else if (data.name || data.display_name) {
+                    profile = data;
+                }
+
+                if (profile) {
+                    applyProfile(profile, profileName, profileNip05, profilePicture, profileLoading);
+                    return;
+                }
+            }
+        } catch (e) {
+            console.log('API error:', endpoint, e);
+        }
+    }
+
+    // Fallback if no profile found
+    profileName.textContent = 'New Provider';
+    profileLoading.textContent = 'No Nostr profile found';
+    setTimeout(() => {
+        profileLoading.style.display = 'none';
+    }, 3000);
+}
+
+// Fetch profile from a single Nostr relay via WebSocket
+function fetchProfileFromRelay(relayUrl, pubkey) {
+    return new Promise((resolve, reject) => {
+        const ws = new WebSocket(relayUrl);
+        const subscriptionId = 'profile_' + Math.random().toString(36).substr(2, 9);
+        let timeout;
+        let resolved = false;
+
+        ws.onopen = () => {
+            // Send REQ for kind:0 (metadata) events
+            const req = JSON.stringify([
+                'REQ',
+                subscriptionId,
+                { kinds: [0], authors: [pubkey], limit: 1 }
+            ]);
+            console.log('Sending to relay:', relayUrl, req);
+            ws.send(req);
+
+            // Timeout after 3 seconds
+            timeout = setTimeout(() => {
+                if (!resolved) {
+                    ws.close();
+                    reject(new Error('Timeout'));
+                }
+            }, 3000);
+        };
+
+        ws.onmessage = (event) => {
+            try {
+                const message = JSON.parse(event.data);
+                console.log('Relay response:', relayUrl, message[0]);
+
+                if (message[0] === 'EVENT' && message[1] === subscriptionId) {
+                    const nostrEvent = message[2];
+                    if (nostrEvent.kind === 0 && nostrEvent.content) {
+                        try {
+                            const profile = JSON.parse(nostrEvent.content);
+                            resolved = true;
+                            clearTimeout(timeout);
+                            ws.close();
+                            resolve(profile);
+                        } catch (e) {
+                            console.log('Invalid profile JSON:', e);
+                        }
+                    }
+                } else if (message[0] === 'EOSE') {
+                    // End of stored events
+                    if (!resolved) {
+                        resolved = true;
+                        clearTimeout(timeout);
+                        ws.close();
+                        resolve(null);
+                    }
+                }
+            } catch (e) {
+                console.log('Parse error:', e);
+            }
+        };
+
+        ws.onerror = (error) => {
+            if (!resolved) {
+                clearTimeout(timeout);
+                reject(error);
+            }
+        };
+
+        ws.onclose = () => {
+            if (!resolved) {
+                clearTimeout(timeout);
+                resolve(null);
+            }
+        };
+    });
+}
+
+// Apply profile data to UI and hidden fields
+function applyProfile(profile, profileName, profileNip05, profilePicture, profileLoading) {
+    // Set name
+    const displayName = profile.display_name || profile.displayName || profile.name;
+    if (displayName) {
+        profileName.textContent = displayName;
+        // Store in hidden field
+        document.getElementById('nostr_name').value = displayName;
+    } else {
+        profileName.textContent = 'New Provider';
+    }
+
+    // Set NIP-05
+    const nip05 = profile.nip05;
+    if (nip05) {
+        profileNip05.textContent = nip05;
+        profileNip05.style.display = 'block';
+        // Store in hidden field
+        document.getElementById('nostr_nip05').value = nip05;
+    }
+
+    // Set profile picture
+    const picture = profile.picture || profile.image;
+    if (picture) {
+        const img = document.createElement('img');
+        img.src = picture;
+        img.alt = 'Profile';
+        img.className = 'profile-picture';
+        img.onerror = function() {
+            this.outerHTML = '<div class="profile-picture-placeholder">?</div>';
+        };
+        profilePicture.outerHTML = img.outerHTML;
+        // Store in hidden field
+        document.getElementById('nostr_picture').value = picture;
+    }
+
+    // Store Nostr about/bio in hidden field
+    const about = profile.about;
+    if (about) {
+        document.getElementById('nostr_about').value = about;
+    }
+
+    profileLoading.style.display = 'none';
+}
+
+// Location autocomplete using Nominatim
+let searchTimeout;
+const addressInput = document.getElementById('address');
+const suggestions = document.getElementById('locationSuggestions');
+
+addressInput.addEventListener('input', function() {
+    clearTimeout(searchTimeout);
+    const query = this.value.trim();
+
+    if (query.length < 3) {
+        suggestions.classList.remove('show');
+        return;
+    }
+
+    // Show searching indicator
+    suggestions.innerHTML = '<div class="location-searching">Searching...</div>';
+    suggestions.classList.add('show');
+
+    searchTimeout = setTimeout(async () => {
+        try {
+            // Use our backend proxy to avoid CORS issues
+            const url = `/api/geocode?q=${encodeURIComponent(query)}`;
+            console.log('Searching location via proxy:', url);
+
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const results = await response.json();
+            console.log('Location results:', results);
+
+            if (results.length > 0) {
+                suggestions.innerHTML = results.map(r => {
+                    const city = r.address?.city || r.address?.town || r.address?.village || r.address?.municipality || r.address?.county || '';
+                    const state = r.address?.state || r.address?.province || r.address?.region || '';
+                    const country = r.address?.country || '';
+
+                    return `
+                        <div class="location-suggestion"
+                             data-lat="${r.lat}"
+                             data-lon="${r.lon}"
+                             data-city="${city}"
+                             data-state="${state}"
+                             data-country="${country}"
+                             data-display="${r.display_name}">
+                            ${r.display_name}
+                        </div>
+                    `;
+                }).join('');
+                suggestions.classList.add('show');
+            } else {
+                suggestions.innerHTML = '<div class="location-searching">No results found</div>';
+            }
+        } catch (e) {
+            console.error('Geocoding error:', e);
+            suggestions.innerHTML = '<div class="location-searching">Search failed. Please try again.</div>';
+        }
+    }, 400);
+});
+
+// Handle suggestion click
+suggestions.addEventListener('click', function(e) {
+    const suggestion = e.target.closest('.location-suggestion');
+    if (suggestion) {
+        addressInput.value = suggestion.dataset.display;
+        document.getElementById('latitude').value = suggestion.dataset.lat;
+        document.getElementById('longitude').value = suggestion.dataset.lon;
+        document.getElementById('city').value = suggestion.dataset.city;
+        document.getElementById('state').value = suggestion.dataset.state;
+        document.getElementById('country').value = suggestion.dataset.country;
+        suggestions.classList.remove('show');
+
+        console.log('Location selected:', {
+            lat: suggestion.dataset.lat,
+            lon: suggestion.dataset.lon,
+            city: suggestion.dataset.city,
+            state: suggestion.dataset.state,
+            country: suggestion.dataset.country
+        });
+    }
+});
+
+// Close suggestions when clicking outside
+document.addEventListener('click', function(e) {
+    if (!addressInput.contains(e.target) && !suggestions.contains(e.target)) {
+        suggestions.classList.remove('show');
+    }
+});
+
+// Form submission with auth token
+document.getElementById('registrationForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const lat = document.getElementById('latitude').value;
+    const lon = document.getElementById('longitude').value;
+    const errorMessage = document.getElementById('errorMessage');
+    const submitBtn = document.getElementById('submitBtn');
+
+    if (!lat || !lon) {
+        errorMessage.textContent = 'Please select a location from the suggestions dropdown';
+        errorMessage.style.display = 'block';
+        addressInput.focus();
+        return;
+    }
+
+    // Get auth token from session storage
+    const token = sessionStorage.getItem('provider_auth_token');
+    if (!token) {
+        errorMessage.textContent = 'Authentication expired. Please go back and sign in again.';
+        errorMessage.style.display = 'block';
+        return;
+    }
+
+    // Collect form data including Nostr profile info
+    const formData = {
+        nostr_pubkey: pubkey,
+        name: document.getElementById('name').value,
+        bio: document.getElementById('bio').value || '',
+        website_url: document.getElementById('website_url').value,
+        latitude: parseFloat(lat),
+        longitude: parseFloat(lon),
+        city: document.getElementById('city').value,
+        state: document.getElementById('state').value,
+        country: document.getElementById('country').value,
+        lightning_address: document.getElementById('lightning_address').value,
+        // Nostr profile data
+        nostr_name: document.getElementById('nostr_name').value || null,
+        nostr_picture: document.getElementById('nostr_picture').value || null,
+        nostr_nip05: document.getElementById('nostr_nip05').value || null,
+        nostr_about: document.getElementById('nostr_about').value || null
+    };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Registering...';
+    errorMessage.style.display = 'none';
+
+    try {
+        const response = await fetch('/api/provider/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(formData)
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            // Clear session storage
+            sessionStorage.removeItem('provider_auth_token');
+            sessionStorage.removeItem('provider_pubkey');
+
+            // Redirect to success page or dashboard
+            alert('Registration successful! Your account is pending approval.');
+            window.location.href = '/provider/login';
+        } else {
+            errorMessage.textContent = result.detail || result.error || 'Registration failed';
+            errorMessage.style.display = 'block';
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Complete Registration';
+        }
+    } catch (error) {
+        console.error('Registration error:', error);
+        errorMessage.textContent = 'Network error. Please try again.';
+        errorMessage.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Complete Registration';
+    }
+});
+
+// Load profile on page load
+document.addEventListener('DOMContentLoaded', function() {
+    fetchNostrProfile();
+});
+</script>
+{% endblock %}

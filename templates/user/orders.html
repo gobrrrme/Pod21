@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}My Orders{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Orders</h1>
+        <a href="/user/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-bar">
+        <a href="/user/orders"
+           class="filter-btn {% if not status_filter %}active{% endif %}">
+            All
+        </a>
+        <a href="/user/orders?status=new"
+           class="filter-btn {% if status_filter == 'new' %}active{% endif %}">
+            New
+        </a>
+        <a href="/user/orders?status=assigned"
+           class="filter-btn {% if status_filter == 'assigned' %}active{% endif %}">
+            Assigned
+        </a>
+        <a href="/user/orders?status=printing"
+           class="filter-btn {% if status_filter == 'printing' %}active{% endif %}">
+            Printing
+        </a>
+        <a href="/user/orders?status=shipped"
+           class="filter-btn {% if status_filter == 'shipped' %}active{% endif %}">
+            Shipped
+        </a>
+        <a href="/user/orders?status=delivered"
+           class="filter-btn {% if status_filter == 'delivered' %}active{% endif %}">
+            Delivered
+        </a>
+    </div>
+
+    {% if orders %}
+    <div class="orders-list">
+        {% for order in orders %}
+        <div class="order-card">
+            <div class="order-header">
+                <div class="order-id">
+                    <a href="/user/orders/{{ order.order_uuid }}">
+                        #{{ order.order_uuid[:8] }}
+                    </a>
+                </div>
+                <div class="order-badges">
+                    <span class="payment-badge {{ order.payment_status.value }}">
+                        {{ order.payment_status.value }}
+                    </span>
+                    <span class="status-badge status-{{ order.order_status.value }}">
+                        {{ order.order_status.value }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="order-body">
+                <div class="order-info">
+                    <p class="order-filename">{{ order.original_filename or order.filename }}</p>
+                    <p class="order-details">
+                        {{ order.material_type }} &bull; {{ order.quality }} &bull; {{ order.color or 'Default' }}
+                    </p>
+                    {% if order.provider %}
+                    <p class="order-provider">
+                        Provider: {{ order.provider.name }}
+                        {% if order.provider.state %}({{ order.provider.state }}){% endif %}
+                    </p>
+                    {% endif %}
+                </div>
+
+                <div class="order-amount">
+                    <span class="amount-value">{{ "{:,}".format(order.total_price_sats).replace(",", " ") }} Sats</span>
+                </div>
+            </div>
+
+            <div class="order-footer">
+                <span class="order-date">{{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else '' }}</span>
+
+                <div class="order-actions">
+                    {% if order.tracking_number %}
+                    <span class="tracking-badge">Tracking: {{ order.tracking_number }}</span>
+                    {% endif %}
+                    <a href="/user/orders/{{ order.order_uuid }}" class="btn btn-small">
+                        View Details
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <h3>No orders found</h3>
+        {% if status_filter %}
+        <p>No orders with status "{{ status_filter }}"</p>
+        <a href="/user/orders" class="btn btn-secondary">View All Orders</a>
+        {% else %}
+        <p>You haven't placed any orders yet.</p>
+        <a href="/" class="btn btn-primary">Start an Order</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .orders-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .order-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 20px;
+    }
+
+    .order-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+    }
+
+    .order-id a {
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
+    .order-badges {
+        display: flex;
+        gap: 8px;
+    }
+
+    .order-body {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 16px;
+    }
+
+    .order-info {
+        flex: 1;
+    }
+
+    .order-filename {
+        font-weight: 500;
+        margin-bottom: 4px;
+    }
+
+    .order-details {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+
+    .order-provider {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin-top: 8px;
+    }
+
+    .order-amount {
+        text-align: right;
+    }
+
+    .amount-value {
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
+    .order-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .order-date {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+
+    .order-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .tracking-badge {
+        font-size: 0.8rem;
+        padding: 4px 8px;
+        background: var(--accent-subtle);
+        border-radius: var(--radius-sm);
+        color: var(--accent);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+    }
+
+    .empty-state h3 {
+        margin-bottom: 8px;
+    }
+
+    .empty-state p {
+        color: var(--text-muted);
+        margin-bottom: 16px;
+    }
+</style>
+{% endblock %}

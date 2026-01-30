@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OrcApi Beta</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon-96x96.png') }}" sizes="96x96" />
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}" />
+  <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.ico') }}" />
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}" />
+  <meta name="apple-mobile-web-app-title" content="OrcApi" />
+  <link rel="manifest" href="{{ url_for('static', filename='images/site.webmanifest') }}" />
+</head>
+<body>
+<ul class="background">
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+   <li></li>
+</ul>
+
+  <!-- Global Drag Overlay -->
+  <div class="global-drag-overlay" id="globalDragOverlay">
+    <div class="global-drag-message">
+      <h3>Drop to Select File</h3>
+      <p>Release file to select it for upload</p>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-content">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Slicing model:</div>
+      <div class="filename" id="fileName"></div>
+      <div class="loading-subtext" id="brrrText">Brrr</div>
+    </div>
+  </div>
+
+  <div class="container">
+ <div class="container">
+    <div class="upload-card">
+      <h1 class="page-title">Let's slice your file</h1>
+      
+      <div class="warning-banner">
+        <p class="warning-text">Beta Software</p>
+      </div>
+
+      <form id="sliceForm" enctype="multipart/form-data">
+        <div class="form-group">
+          <label for="file">Drop file anywhere or select manually:</label>
+          <input type="file" name="file" id="file" accept=".stl,.3mf,.obj,.step,.stp" required>
+          <p class="form-hint">Accepted: STL, 3MF, OBJ, STEP/STP files (max 21MB)</p>
+          <p class="file-error" id="fileError"></p>
+        </div>
+
+        <div class="form-group">
+          <label for="quality">Print Quality:</label>
+          <select name="quality" id="quality" required>
+            {% for quality in json_dict.keys() %}
+              <option value="{{ quality }}">{{ quality }}</option>
+            {% endfor %}
+          </select>
+          <p class="form-hint">Configure print quality</p>
+        </div>
+        
+        <div class="form-group">
+          <label for="filament_type">Filament Type:</label>
+          <select name="filament_type" id="filament_type" required>
+            <option value="PLA">PLA</option>
+            <option value="PETG">PETG</option>
+          </select>
+          <p class="form-hint">Configure Material</p>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitBtn">
+          Slice it!
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="footer">
+    powered by python and <a href="https://github.com/SoftFever/OrcaSlicer/" target="_blank" rel="noopener noreferrer">orcaslicer</a>
+  </div>
+
+<script>
+    const allowedExtensions = ['.stl', '.3mf', '.obj', '.step', '.stp'];
+    const maxFileSize = 21 * 1024 * 1024; // 21MB in bytes
+    let brrrInterval;
+
+    // Drag and drop functionality
+    function initDragAndDrop() {
+      const fileInput = document.getElementById('file');
+      const dragDropText = document.getElementById('dragDropText');
+      const globalDragOverlay = document.getElementById('globalDragOverlay');
+      
+      // Prevent default drag behaviors
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        document.body.addEventListener(eventName, preventDefaults, false);
+      });
+      
+      function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      
+      // Highlight drop area when file is dragged over document
+      ['dragenter', 'dragover'].forEach(eventName => {
+        document.body.addEventListener(eventName, highlight, false);
+      });
+      
+      ['dragleave', 'drop'].forEach(eventName => {
+        document.body.addEventListener(eventName, unhighlight, false);
+      });
+      
+      function highlight(e) {
+        // Show global drag overlay
+        globalDragOverlay.classList.add('active');
+        
+        // Highlight the drag drop text
+        if (dragDropText) {
+          dragDropText.classList.add('drag-over');
+        }
+      }
+      
+      function unhighlight(e) {
+        // Hide global drag overlay
+        globalDragOverlay.classList.remove('active');
+        
+        // Unhighlight the drag drop text
+        if (dragDropText) {
+          dragDropText.classList.remove('drag-over');
+        }
+      }
+      
+      // Handle dropped files
+      document.body.addEventListener('drop', handleDrop, false);
+      
+      function handleDrop(e) {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        
+        if (files.length) {
+          handleFiles(files);
+        }
+      }
+      
+      function handleFiles(files) {
+        if (files.length > 1) {
+          showFileError('Please upload only one file at a time');
+          return;
+        }
+        
+        const file = files[0];
+        
+        // Check file size
+        if (file.size > maxFileSize) {
+          showFileError('File size exceeds 21MB limit');
+          return;
+        }
+        
+        // Check file extension
+        const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+        if (!allowedExtensions.includes(fileExtension)) {
+          showFileError('Please upload STL, 3MF, OBJ, STEP, or STP files only');
+          return;
+        }
+        
+        // Create a new FileList to set on the input
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        fileInput.files = dataTransfer.files;
+        
+        // Trigger change event to update UI (this will run validation but NOT submit)
+        const event = new Event('change', { bubbles: true });
+        fileInput.dispatchEvent(event);
+        
+        // Clear any previous errors
+        clearFileError();
+        
+        // Show success feedback
+        showFileSuccess(`File "${file.name}" selected successfully`);
+      }
+      
+      function showFileError(message) {
+        const fileError = document.getElementById('fileError');
+        fileError.textContent = message;
+        fileError.style.display = 'block';
+        fileError.style.color = '#ff6b6b';
+      }
+      
+      function showFileSuccess(message) {
+        const fileError = document.getElementById('fileError');
+        fileError.textContent = message;
+        fileError.style.display = 'block';
+        fileError.style.color = '#4CAF50';
+        
+        // Auto-hide success message after 3 seconds
+        setTimeout(() => {
+          if (fileError.textContent === message) {
+            fileError.style.display = 'none';
+          }
+        }, 3000);
+      }
+      
+      function clearFileError() {
+        const fileError = document.getElementById('fileError');
+        fileError.style.display = 'none';
+        fileError.textContent = '';
+      }
+    }
+
+    function validateFile() {
+      const fileInput = document.getElementById('file');
+      const fileError = document.getElementById('fileError');
+      const file = fileInput.files[0];
+      
+      // Reset error message
+      fileError.style.display = 'none';
+      fileError.textContent = '';
+      
+      if (!file) {
+        fileError.textContent = 'Please select a file';
+        fileError.style.display = 'block';
+        return false;
+      }
+      
+      // Check file size
+      if (file.size > maxFileSize) {
+        fileError.textContent = 'File size exceeds 21MB limit';
+        fileError.style.display = 'block';
+        return false;
+      }
+      
+      // Check file extension
+      const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+      if (!allowedExtensions.includes(fileExtension)) {
+        fileError.textContent = 'Please upload STL, 3MF, OBJ, STEP, or STP files only';
+        fileError.style.display = 'block';
+        return false;
+      }
+      
+      return true;
+    }
+
+    function handleFormSubmit(event) {
+      event.preventDefault();
+      
+      // First validate the file
+      if (!validateFile()) {
+        return false;
+      }
+
+      // Show loading overlay and start animation
+      showLoadingScreen();
+      
+      // Submit form via AJAX
+      submitFormViaAjax();
+    }
+
+    function showLoadingScreen() {
+      const overlay = document.getElementById('loadingOverlay');
+      const submitBtn = document.getElementById('submitBtn');
+      const fileName = document.getElementById('file').files[0].name;
+      
+      // Disable the submit button to prevent multiple submissions
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Processing...';
+      
+      // Show the filename
+      document.getElementById('fileName').textContent = `"${fileName}"`;
+      
+      // Start with "Brrr" (3 r's)
+      document.getElementById('brrrText').textContent = 'Brrr';
+      
+      // Show the loading overlay
+      overlay.style.display = 'flex';
+      
+      // Start adding r's every 120ms (fast animation)
+      let rCount = 3;
+      clearInterval(brrrInterval);
+      brrrInterval = setInterval(() => {
+        rCount++;
+        document.getElementById('brrrText').textContent = 'Br' + 'r'.repeat(rCount);
+        
+        // Add glow effect every 8 characters
+        if (rCount % 8 === 0) {
+          const brrrElement = document.getElementById('brrrText');
+          brrrElement.style.animation = 'none';
+          brrrElement.offsetHeight; // Trigger reflow
+          brrrElement.style.animation = 'glow 0.3s ease';
+        }
+      }, 120);
+    }
+
+    function hideLoadingScreen() {
+      const overlay = document.getElementById('loadingOverlay');
+      const submitBtn = document.getElementById('submitBtn');
+      
+      // Hide loading overlay
+      overlay.style.display = 'none';
+      
+      // Re-enable submit button
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Slice it!';
+      
+      // Stop the Brrr animation
+      clearInterval(brrrInterval);
+    }
+
+    function submitFormViaAjax() {
+      const form = document.getElementById('sliceForm');
+      const formData = new FormData(form);
+      
+      fetch('/price', {
+        method: 'POST',
+        body: formData
+      })
+      .then(response => {
+        // Check if response is HTML
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('text/html')) {
+          return response.text();
+        } else {
+          throw new Error('Expected HTML response');
+        }
+      })
+      .then(html => {
+        // Hide loading screen
+        hideLoadingScreen();
+        
+        // Check if this is a full HTML page (results) or an error
+        if (html.includes('<!DOCTYPE html>') || html.includes('<html')) {
+          // It's a full results page - replace the entire document
+          document.documentElement.innerHTML = html;
+        } else {
+          // It's an error message
+          const fileError = document.getElementById('fileError');
+          fileError.textContent = 'Error: ' + html;
+          fileError.style.display = 'block';
+        }
+      })
+      .catch(error => {
+        // Hide loading screen
+        hideLoadingScreen();
+        
+        // Show error message
+        const fileError = document.getElementById('fileError');
+        fileError.textContent = 'Error: ' + error.message;
+        fileError.style.display = 'block';
+        
+        console.error('Error:', error);
+      });
+    }
+
+    // Clean up when page unloads
+    window.addEventListener('beforeunload', function() {
+      clearInterval(brrrInterval);
+    });
+
+    // Initialize drag and drop functionality
+    document.addEventListener('DOMContentLoaded', function() {
+      initDragAndDrop();
+      
+      // Add event listener to form
+      document.getElementById('sliceForm').addEventListener('submit', handleFormSubmit);
+
+      // Real-time file selection validation
+      document.getElementById('file').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        const fileError = document.getElementById('fileError');
+        
+        // Reset error message
+        fileError.style.display = 'none';
+        fileError.textContent = '';
+        
+        if (file) {
+          // Check size
+          if (file.size > maxFileSize) {
+            fileError.textContent = 'File size exceeds 21MB limit';
+            fileError.style.display = 'block';
+            this.value = ''; // Clear the selection
+            return;
+          }
+          
+          // Check extension
+          const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+          if (!allowedExtensions.includes(fileExtension)) {
+            fileError.textContent = 'Please upload STL, 3MF, OBJ, STEP, or STP files only';
+            fileError.style.display = 'block';
+            this.value = ''; // Clear the selection
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>

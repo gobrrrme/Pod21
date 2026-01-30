@@ -1,0 +1,426 @@
+{% extends "base.html" %}
+
+{% block title %}Select New Provider{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Select New Provider</h1>
+        <a href="/user/orders/{{ order.order_uuid }}" class="btn btn-secondary">Back to Order</a>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="card order-summary-card">
+        <div class="card-header">
+            <h2>Order #{{ order.order_uuid[:8] }}</h2>
+        </div>
+        <div class="card-body">
+            <div class="order-summary-grid">
+                <div class="summary-item">
+                    <span class="label">File</span>
+                    <span class="value">{{ order.original_filename or order.filename }}</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">Quality</span>
+                    <span class="value">{{ order.quality }}</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">Material</span>
+                    <span class="value">{{ order.material_type }}</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">Color</span>
+                    <span class="value">{{ order.color or 'Default' }}</span>
+                </div>
+            </div>
+            <div class="price-summary">
+                <div class="price-row">
+                    <span>Print Cost</span>
+                    <span>{{ "{:,}".format(order.base_price_sats).replace(",", " ") }} Sats</span>
+                </div>
+                <div class="price-row">
+                    <span>Original Shipping</span>
+                    <span>{{ "{:,}".format(original_shipping).replace(",", " ") }} Sats</span>
+                </div>
+                <div class="price-row total">
+                    <span>Amount Paid</span>
+                    <span>{{ "{:,}".format(order.total_price_sats).replace(",", " ") }} Sats</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Provider Selection -->
+    <div class="provider-selection">
+        <h2>Choose a Provider</h2>
+        <p class="text-muted">Select a new provider to print your order. Shipping costs may differ.</p>
+
+        {% if providers %}
+        <div class="providers-grid">
+            {% for provider in providers %}
+            <div class="provider-card" data-provider-id="{{ provider.id }}" data-shipping="{{ provider.shipping_cost_sats or 0 }}" onclick="selectProvider({{ provider.id }}, {{ provider.shipping_cost_sats or 0 }})">
+                <div class="provider-header">
+                    {% if provider.nostr_picture %}
+                    <img src="{{ provider.nostr_picture }}" alt="{{ provider.name }}" class="provider-avatar">
+                    {% else %}
+                    <div class="provider-avatar-placeholder">{{ provider.name[0] }}</div>
+                    {% endif %}
+                    <div class="provider-info">
+                        <div class="provider-name">{{ provider.name }}</div>
+                        {% if provider.nostr_nip05 %}
+                        <div class="provider-nip05">{{ provider.nostr_nip05 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="provider-location">
+                    {{ provider.state or '' }}{% if provider.state and provider.country %}, {% endif %}{{ provider.country or 'Unknown' }}
+                </div>
+                <div class="provider-stats">
+                    <span>{{ provider.total_orders or 0 }} orders</span>
+                    {% if provider.rating %}
+                    <span>{{ "%.1f"|format(provider.rating) }} rating</span>
+                    {% endif %}
+                </div>
+                <div class="provider-shipping">
+                    {% if provider.shipping_cost_sats and provider.shipping_cost_sats > 0 %}
+                    <span class="shipping-cost">Shipping: {{ "{:,}".format(provider.shipping_cost_sats).replace(",", " ") }} Sats</span>
+                    {% else %}
+                    <span class="shipping-free">Free shipping</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Action Bar -->
+        <div class="action-bar" id="actionBar" style="display: none;">
+            <div class="cost-summary">
+                <div class="cost-row" id="shippingDiff"></div>
+                <div class="cost-row total" id="newTotal"></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-large" id="confirmBtn" onclick="confirmReassignment()">
+                Confirm New Provider
+            </button>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>No providers available at the moment.</p>
+            <a href="/user/orders/{{ order.order_uuid }}" class="btn btn-secondary">Back to Order</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .order-summary-card {
+        margin-bottom: 32px;
+    }
+
+    .order-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .summary-item {
+        background: var(--bg-secondary);
+        padding: 12px;
+        border-radius: var(--radius-md);
+    }
+
+    .summary-item .label {
+        display: block;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+    }
+
+    .summary-item .value {
+        font-weight: 600;
+    }
+
+    .price-summary {
+        border-top: 1px solid var(--border-color);
+        padding-top: 16px;
+    }
+
+    .price-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        color: var(--text-secondary);
+    }
+
+    .price-row.total {
+        border-top: 1px solid var(--border-color);
+        margin-top: 8px;
+        padding-top: 16px;
+        font-weight: 600;
+        color: var(--text-primary);
+        font-size: 1.1rem;
+    }
+
+    .provider-selection h2 {
+        margin-bottom: 8px;
+    }
+
+    .provider-selection > .text-muted {
+        margin-bottom: 24px;
+    }
+
+    .providers-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 20px;
+        margin-bottom: 24px;
+    }
+
+    .provider-card {
+        background: var(--bg-card);
+        border: 2px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 20px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .provider-card:hover {
+        border-color: var(--accent);
+    }
+
+    .provider-card.selected {
+        border-color: var(--accent);
+        background: var(--accent-subtle);
+    }
+
+    .provider-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .provider-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    .provider-avatar-placeholder {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--bg-secondary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 1.2rem;
+    }
+
+    .provider-name {
+        font-weight: 600;
+    }
+
+    .provider-nip05 {
+        font-size: 0.85rem;
+        color: var(--accent);
+    }
+
+    .provider-location {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        margin-bottom: 12px;
+    }
+
+    .provider-stats {
+        display: flex;
+        gap: 16px;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin-bottom: 12px;
+    }
+
+    .provider-shipping {
+        padding-top: 12px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .shipping-cost {
+        color: var(--text-secondary);
+    }
+
+    .shipping-free {
+        color: var(--success);
+    }
+
+    .action-bar {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .cost-summary {
+        flex: 1;
+    }
+
+    .cost-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 0;
+    }
+
+    .cost-row.total {
+        font-weight: 600;
+        font-size: 1.1rem;
+        padding-top: 8px;
+        border-top: 1px solid var(--border-color);
+        margin-top: 8px;
+    }
+
+    .cost-positive {
+        color: var(--danger);
+    }
+
+    .cost-negative {
+        color: var(--success);
+    }
+
+    .cost-zero {
+        color: var(--text-muted);
+    }
+
+    .btn-large {
+        padding: 16px 32px;
+        font-size: 1.1rem;
+    }
+
+    @media (max-width: 768px) {
+        .order-summary-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .action-bar {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .cost-summary {
+            width: 100%;
+        }
+    }
+</style>
+
+<script>
+const basePriceSats = {{ order.base_price_sats }};
+const originalShipping = {{ original_shipping }};
+const originalTotal = {{ order.total_price_sats }};
+const orderUuid = "{{ order.order_uuid }}";
+
+// Format number with space as thousand separator
+function formatSats(n) {
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+let selectedProviderId = null;
+let selectedShipping = 0;
+
+function selectProvider(providerId, shippingCost) {
+    // Remove selection from all cards
+    document.querySelectorAll('.provider-card').forEach(card => {
+        card.classList.remove('selected');
+    });
+
+    // Select clicked card
+    document.querySelector(`[data-provider-id="${providerId}"]`).classList.add('selected');
+
+    selectedProviderId = providerId;
+    selectedShipping = shippingCost;
+
+    // Calculate difference
+    const shippingDiff = shippingCost - originalShipping;
+    const newTotal = basePriceSats + shippingCost;
+
+    // Update UI
+    const actionBar = document.getElementById('actionBar');
+    const shippingDiffEl = document.getElementById('shippingDiff');
+    const newTotalEl = document.getElementById('newTotal');
+    const confirmBtn = document.getElementById('confirmBtn');
+
+    actionBar.style.display = 'flex';
+
+    if (shippingDiff > 0) {
+        shippingDiffEl.innerHTML = `<span>Additional Payment Required</span><span class="cost-positive">+${formatSats(shippingDiff)} Sats</span>`;
+        confirmBtn.textContent = `Pay ${formatSats(shippingDiff)} Sats & Confirm`;
+    } else if (shippingDiff < 0) {
+        shippingDiffEl.innerHTML = `<span>Credit (kept for future)</span><span class="cost-negative">${formatSats(shippingDiff)} Sats</span>`;
+        confirmBtn.textContent = 'Confirm New Provider';
+    } else {
+        shippingDiffEl.innerHTML = `<span>Shipping Difference</span><span class="cost-zero">No change</span>`;
+        confirmBtn.textContent = 'Confirm New Provider';
+    }
+
+    newTotalEl.innerHTML = `<span>New Total</span><span>${formatSats(newTotal)} Sats</span>`;
+}
+
+function getToken() {
+    const cookies = document.cookie.split(';');
+    for (let cookie of cookies) {
+        const [name, value] = cookie.trim().split('=');
+        if (name === 'user_token') return value;
+    }
+    return localStorage.getItem('user_token');
+}
+
+async function confirmReassignment() {
+    if (!selectedProviderId) {
+        alert('Please select a provider');
+        return;
+    }
+
+    const token = getToken();
+    if (!token) {
+        window.location.href = '/user/login';
+        return;
+    }
+
+    const shippingDiff = selectedShipping - originalShipping;
+
+    // If additional payment needed, show notice (for now, just proceed)
+    if (shippingDiff > 0) {
+        if (!confirm(`This provider requires ${formatSats(shippingDiff)} Sats more for shipping. The difference will be added to your next order. Continue?`)) {
+            return;
+        }
+    }
+
+    try {
+        const response = await fetch(`/api/user/orders/${orderUuid}/reassign`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ provider_id: selectedProviderId })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            alert('Order reassigned successfully!');
+            window.location.href = `/user/orders/${orderUuid}`;
+        } else {
+            alert(data.message || data.detail || 'Failed to reassign order');
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Login{% endblock %}
+
+{% block content %}
+<div class="admin-login-page">
+    <div class="login-card">
+        <div class="login-header">
+            <h1>Admin Login</h1>
+            <p class="text-muted">POD21 Platform Administration</p>
+        </div>
+
+        <form action="/api/admin/login" method="POST" id="loginForm">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-large">Login</button>
+        </form>
+    </div>
+</div>
+
+<style>
+    .admin-login-page {
+        min-height: 80vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 400px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 40px;
+    }
+
+    .login-header {
+        text-align: center;
+        margin-bottom: 32px;
+    }
+
+    .login-header h1 {
+        margin-bottom: 8px;
+    }
+
+    .login-card .btn {
+        width: 100%;
+        margin-top: 16px;
+    }
+
+    .login-error {
+        background: #e74c3c;
+        color: white;
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 16px;
+        display: none;
+    }
+</style>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const errorEl = document.querySelector('.login-error') || createErrorEl();
+    errorEl.style.display = 'none';
+
+    const formData = new FormData(this);
+    const data = {
+        username: formData.get('username'),
+        password: formData.get('password')
+    };
+
+    try {
+        const response = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (result.success && result.token) {
+            // Store token in cookie and localStorage
+            document.cookie = `admin_token=${result.token}; path=/; max-age=86400`;
+            localStorage.setItem('admin_token', result.token);
+            window.location.href = '/admin/dashboard';
+        } else {
+            errorEl.textContent = result.message || 'Login failed';
+            errorEl.style.display = 'block';
+        }
+    } catch (error) {
+        errorEl.textContent = 'Network error. Please try again.';
+        errorEl.style.display = 'block';
+    }
+});
+
+function createErrorEl() {
+    const el = document.createElement('div');
+    el.className = 'login-error';
+    document.querySelector('.login-header').after(el);
+    return el;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Admin Dashboard</h1>
+        <a href="/admin/login" class="btn btn-secondary" onclick="localStorage.removeItem('admin_token'); document.cookie='admin_token=; Max-Age=0';">Logout</a>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-value">{{ stats.total_providers }}</span>
+            <span class="stat-label">Total Providers</span>
+        </div>
+        <div class="stat-card highlight">
+            <span class="stat-value">{{ stats.active_providers }}</span>
+            <span class="stat-label">Active Providers</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value">{{ stats.pending_providers }}</span>
+            <span class="stat-label">Pending Approval</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value">{{ stats.total_orders }}</span>
+            <span class="stat-label">Total Orders</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value">{{ stats.paid_orders }}</span>
+            <span class="stat-label">Paid Orders</span>
+        </div>
+        <div class="stat-card highlight">
+            <span class="stat-value">{{ "{:,}".format(stats.total_revenue_sats).replace(",", " ") }}</span>
+            <span class="stat-label">Platform Revenue (Sats)</span>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <a href="/admin/providers?status=pending" class="quick-action">
+            <span class="quick-action-icon">&#128100;</span>
+            <span>Review Providers ({{ stats.pending_providers }})</span>
+        </a>
+        <a href="/admin/orders?status=new" class="quick-action">
+            <span class="quick-action-icon">&#128230;</span>
+            <span>New Orders ({{ stats.pending_orders }})</span>
+        </a>
+        <a href="/admin/providers" class="quick-action">
+            <span class="quick-action-icon">&#127760;</span>
+            <span>All Providers</span>
+        </a>
+        <a href="/admin/orders" class="quick-action">
+            <span class="quick-action-icon">&#128203;</span>
+            <span>All Orders</span>
+        </a>
+        <a href="/admin/settings" class="quick-action">
+            <span class="quick-action-icon">&#9881;</span>
+            <span>Settings</span>
+        </a>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- Recent Providers -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Recent Providers</h2>
+                <a href="/admin/providers" class="btn btn-small btn-secondary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_providers %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for provider in recent_providers %}
+                        <tr>
+                            <td>
+                                <a href="/admin/providers/{{ provider.id }}">
+                                    {{ provider.name }}
+                                </a>
+                            </td>
+                            <td class="text-muted">{{ provider.city or '' }}{% if provider.city and provider.country %}, {% endif %}{{ provider.country or '' }}</td>
+                            <td>
+                                <span class="status-badge {{ 'active' if provider.status == 'approved' else 'pending' if provider.status == 'pending' else 'revoked' }}">
+                                    {{ provider.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state">
+                    <p>No providers yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Orders -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Recent Orders</h2>
+                <a href="/admin/orders" class="btn btn-small btn-secondary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_orders %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in recent_orders %}
+                        <tr>
+                            <td>
+                                <a href="/admin/orders/{{ order.order_uuid }}">
+                                    #{{ order.order_uuid[:8] }}
+                                </a>
+                            </td>
+                            <td>{{ "{:,}".format(order.total_price_sats).replace(",", " ") }} Sats</td>
+                            <td>
+                                <span class="status-badge status-{{ order.order_status.value }}">
+                                    {{ order.order_status.value }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state">
+                    <p>No orders yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+    }
+
+    @media (max-width: 1024px) {
+        .dashboard-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}

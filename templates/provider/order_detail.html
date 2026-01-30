@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+
+{% block title %}Order {{ order.order_uuid[:8] }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Order #{{ order.order_uuid[:8] }}</h1>
+        <a href="/provider/orders?pubkey={{ provider.nostr_pubkey }}" class="btn btn-secondary">Back to Orders</a>
+    </div>
+
+    <div class="order-detail-grid">
+        <!-- Order Info + Payment Combined -->
+        <div class="card provider-card">
+            <div class="card-header">
+                <div class="card-header-left">
+                    <h2>Order Details</h2>
+                    <span class="status-badge status-{{ order.order_status.value }}">
+                        {{ order.order_status.value }}
+                    </span>
+                </div>
+                {% if order.customer_nostr_pubkey %}
+                <a href="https://njump.me/{{ order.customer_nostr_pubkey }}" target="_blank" rel="noopener"
+                   class="customer-avatar" id="customerAvatar" title="View customer on Nostr">
+                    <span class="avatar-placeholder">?</span>
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body order-details-combined">
+                <div class="order-info-left">
+                    <div class="detail-row">
+                        <span class="label">File</span>
+                        <span class="value">{{ order.original_filename or order.filename }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Quality</span>
+                        <span class="value">{{ order.quality }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Material</span>
+                        <span class="value">{{ order.material_type }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Color</span>
+                        <span class="value">{{ order.color or 'Default' }}</span>
+                    </div>
+                    {% if order.print_time %}
+                    <div class="detail-row">
+                        <span class="label">Est. Print Time</span>
+                        <span class="value">{{ order.print_time }}</span>
+                    </div>
+                    {% endif %}
+                    {% if order.filament_used %}
+                    <div class="detail-row">
+                        <span class="label">Filament</span>
+                        <span class="value">{{ order.filament_used }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="detail-row">
+                        <span class="label">Created</span>
+                        <span class="value">{{ order.created_at }}</span>
+                    </div>
+                </div>
+                <div class="order-payment-right">
+                    <div class="payment-summary">
+                        <span class="payment-badge {{ order.payment_status.value }}">
+                            {{ order.payment_status.value }}
+                        </span>
+                        <div class="payout-amount">
+                            <span class="payout-label">Your Payout</span>
+                            <span class="payout-value">{{ "{:,}".format(order.provider_payout_sats).replace(",", " ") }} Sats</span>
+                        </div>
+                        <div class="payout-details">
+                            <small>Total: {{ "{:,}".format(order.total_price_sats).replace(",", " ") }} Sats</small>
+                            <small>Fee: {{ "{:,}".format(order.platform_fee_sats).replace(",", " ") }} Sats (5%)</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shipping Info + Email -->
+        <div class="card provider-card">
+            <div class="card-header">
+                <h2>Shipping</h2>
+            </div>
+            <div class="card-body">
+                {% if order.shipping_address %}
+                <div class="shipping-address">
+                    <pre>{{ order.shipping_address }}</pre>
+                </div>
+                {% if order.customer_email %}
+                <div class="shipping-email">
+                    <span class="email-label">Email (for shipping label):</span>
+                    <span class="email-value">{{ order.customer_email }}</span>
+                </div>
+                {% endif %}
+                {% else %}
+                <p class="text-muted">No shipping address provided</p>
+                {% endif %}
+
+                {% if order.tracking_number %}
+                <div class="detail-row" style="margin-top: 15px;">
+                    <span class="label">Tracking</span>
+                    <span class="value"><code>{{ order.tracking_number }}</code></span>
+                </div>
+                {% endif %}
+
+                {% if order.shipped_at %}
+                <div class="detail-row">
+                    <span class="label">Shipped At</span>
+                    <span class="value">{{ order.shipped_at }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="order-actions-bar">
+        {% if order.file_path or order.result_id %}
+        <a href="/provider/orders/{{ order.order_uuid }}/download?pubkey={{ provider.nostr_pubkey }}" class="btn btn-primary">
+            Download File
+        </a>
+        {% endif %}
+
+        {% if order.order_status.value|upper == 'ASSIGNED' and order.payment_status.value|upper == 'PAID' %}
+        <button type="button" class="btn btn-success" onclick="acceptOrder('{{ order.order_uuid }}')">
+            Accept &amp; Start Printing
+        </button>
+        <button type="button" class="btn btn-danger" onclick="rejectOrder('{{ order.order_uuid }}')">
+            Reject Order
+        </button>
+        {% endif %}
+
+        {% if order.order_status.value|upper == 'PRINTING' %}
+        <div class="ship-form">
+            <input type="text" id="trackingNumber" placeholder="Tracking number (optional)">
+            <button type="button" class="btn btn-success" onclick="markShipped('{{ order.order_uuid }}')">
+                Mark as Shipped
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.card-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.card-header-left h2 {
+    margin: 0;
+}
+.customer-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 2px solid #ff931c;
+    transition: transform 0.2s, border-color 0.2s;
+}
+.customer-avatar:hover {
+    transform: scale(1.1);
+    border-color: #ffaa4c;
+}
+.customer-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.avatar-placeholder {
+    color: #888;
+    font-size: 18px;
+}
+.order-details-combined {
+    display: flex;
+    gap: 30px;
+}
+.order-info-left {
+    flex: 1;
+}
+.order-payment-right {
+    min-width: 180px;
+    text-align: right;
+}
+.payment-summary {
+    background: #1a1a1a;
+    padding: 15px;
+    border-radius: 10px;
+    border: 1px solid #333;
+}
+.payment-summary .payment-badge {
+    display: inline-block;
+    margin-bottom: 10px;
+}
+.payout-amount {
+    margin: 10px 0;
+}
+.payout-label {
+    display: block;
+    color: #888;
+    font-size: 0.85rem;
+}
+.payout-value {
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: #00b894;
+}
+.payout-details {
+    border-top: 1px solid #333;
+    padding-top: 10px;
+    margin-top: 10px;
+}
+.payout-details small {
+    display: block;
+    color: #666;
+    font-size: 0.8rem;
+}
+.shipping-email {
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px dashed #333;
+}
+.email-label {
+    display: block;
+    color: #888;
+    font-size: 0.85rem;
+    margin-bottom: 4px;
+}
+.email-value {
+    color: #fff;
+}
+@media (max-width: 768px) {
+    .order-details-combined {
+        flex-direction: column;
+    }
+    .order-payment-right {
+        text-align: left;
+    }
+}
+</style>
+
+<script>
+// Load customer Nostr profile picture
+{% if order.customer_nostr_pubkey %}
+(async function() {
+    const pubkey = '{{ order.customer_nostr_pubkey }}';
+    const avatarEl = document.getElementById('customerAvatar');
+    if (!avatarEl) return;
+
+    try {
+        // Try to fetch profile from Nostr.band API
+        const response = await fetch(`https://api.nostr.band/v0/profiles/${pubkey}`);
+        if (response.ok) {
+            const data = await response.json();
+            if (data.profiles && data.profiles[0] && data.profiles[0].profile) {
+                const profile = JSON.parse(data.profiles[0].profile.content || '{}');
+                if (profile.picture) {
+                    avatarEl.innerHTML = `<img src="${profile.picture}" alt="Customer" onerror="this.parentElement.innerHTML='<span class=\\'avatar-placeholder\\'>?</span>'">`;
+                }
+            }
+        }
+    } catch (e) {
+        console.log('Could not load customer profile picture');
+    }
+})();
+{% endif %}
+
+function getAuthHeaders() {
+    const token = localStorage.getItem('pod21_token');
+    return {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : ''
+    };
+}
+
+async function acceptOrder(orderUuid) {
+    if (!confirm('Accept this order and start printing?')) return;
+
+    try {
+        const response = await fetch(`/api/provider/orders/${orderUuid}/accept`, {
+            method: 'POST',
+            headers: getAuthHeaders()
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message || 'Failed to accept order');
+        }
+    } catch (error) {
+        alert('Network error: ' + error.message);
+    }
+}
+
+async function rejectOrder(orderUuid) {
+    if (!confirm('Reject this order? It will be unassigned and returned to the queue.')) return;
+
+    try {
+        const response = await fetch(`/api/provider/orders/${orderUuid}/reject`, {
+            method: 'POST',
+            headers: getAuthHeaders()
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            window.location.href = '/provider/orders?pubkey={{ provider.nostr_pubkey }}';
+        } else {
+            alert(data.message || 'Failed to reject order');
+        }
+    } catch (error) {
+        alert('Network error: ' + error.message);
+    }
+}
+
+async function markShipped(orderUuid) {
+    const tracking = document.getElementById('trackingNumber').value;
+    const params = new URLSearchParams({ status: 'shipped' });
+    if (tracking) params.append('tracking_number', tracking);
+
+    try {
+        const response = await fetch(`/api/provider/orders/${orderUuid}/status?${params}`, {
+            method: 'PATCH',
+            headers: getAuthHeaders()
+        });
+
+        const data = await response.json();
+        if (response.ok) {
+            window.location.reload();
+        } else {
+            alert(data.detail || data.message || 'Failed to update status');
+        }
+    } catch (error) {
+        alert('Network error: ' + error.message);
+    }
+}
+</script>
+{% endblock %}

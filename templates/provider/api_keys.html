@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}API Keys{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>API Keys</h1>
+        <a href="/provider/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    <div class="card provider-card">
+        <div class="card-header">
+            <h2>WordPress Plugin Integration</h2>
+        </div>
+        <div class="card-body">
+            <p>Use these API keys to connect your WordPress/WooCommerce shop with POD21.</p>
+
+            <form action="/provider/api-keys/generate" method="POST" class="generate-key-form">
+                <div class="form-group">
+                    <label for="name">Key Name (optional)</label>
+                    <input type="text" id="name" name="name" placeholder="e.g., My WordPress Site">
+                </div>
+                <button type="submit" class="btn btn-primary">Generate New API Key</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card provider-card">
+        <div class="card-header">
+            <h2>Your API Keys</h2>
+        </div>
+        <div class="card-body">
+            {% if api_keys %}
+            <table class="api-keys-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>API Key</th>
+                        <th>Created</th>
+                        <th>Last Used</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for key in api_keys %}
+                    <tr class="{% if not key.is_active %}inactive{% endif %}">
+                        <td>{{ key.name or 'Unnamed' }}</td>
+                        <td><code>{{ key.api_key[:20] }}...</code></td>
+                        <td>{{ key.created_at.strftime('%Y-%m-%d') if key.created_at else '' }}</td>
+                        <td>{{ key.last_used.strftime('%Y-%m-%d') if key.last_used else 'Never' }}</td>
+                        <td>
+                            {% if key.is_active %}
+                            <span class="status-badge active">Active</span>
+                            {% else %}
+                            <span class="status-badge revoked">Revoked</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if key.is_active %}
+                            <form action="/provider/api-keys/{{ key.id }}/revoke" method="POST" style="display: inline;">
+                                <button type="submit" class="btn btn-small btn-danger" onclick="return confirm('Revoke this API key?')">
+                                    Revoke
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <p>No API keys yet. Generate one to connect your WordPress shop.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card provider-card">
+        <div class="card-header">
+            <h2>Installation Guide</h2>
+        </div>
+        <div class="card-body">
+            <ol class="install-steps">
+                <li>Download the <a href="/static/plugins/pod21-provider.zip">POD21 Provider Plugin</a></li>
+                <li>In WordPress, go to Plugins → Add New → Upload Plugin</li>
+                <li>Activate the plugin</li>
+                <li>Go to Settings → POD21</li>
+                <li>Enter your API Key and Secret</li>
+                <li>Click "Test Connection"</li>
+            </ol>
+        </div>
+    </div>
+</div>
+{% endblock %}

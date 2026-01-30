@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Providers{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Providers</h1>
+        <a href="/admin/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar">
+        <a href="/admin/providers"
+           class="filter-btn {{ 'active' if not status_filter else '' }}">All</a>
+        <a href="/admin/providers?status=pending"
+           class="filter-btn {{ 'active' if status_filter == 'pending' else '' }}">Pending</a>
+        <a href="/admin/providers?status=approved"
+           class="filter-btn {{ 'active' if status_filter == 'approved' else '' }}">Approved</a>
+        <a href="/admin/providers?status=suspended"
+           class="filter-btn {{ 'active' if status_filter == 'suspended' else '' }}">Suspended</a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            {% if providers %}
+            <table class="providers-table">
+                <thead>
+                    <tr>
+                        <th>Provider</th>
+                        <th>Location</th>
+                        <th>Lightning Address</th>
+                        <th>Orders</th>
+                        <th>Status</th>
+                        <th>Joined</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for provider in providers %}
+                    <tr>
+                        <td>
+                            <div class="provider-cell">
+                                {% if provider.logo_url %}
+                                <img src="{{ provider.logo_url }}" alt="" class="provider-thumb">
+                                {% endif %}
+                                <div>
+                                    <a href="/admin/providers/{{ provider.id }}">
+                                        <strong>{{ provider.name }}</strong>
+                                    </a>
+                                    <br>
+                                    <code class="text-muted">{{ provider.nostr_npub[:16] if provider.nostr_npub else provider.nostr_pubkey[:16] }}...</code>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ provider.city or '' }}{% if provider.city and provider.country %}, {% endif %}{{ provider.country or '' }}</td>
+                        <td><code>{{ provider.lightning_address }}</code></td>
+                        <td>{{ provider.total_orders or 0 }}</td>
+                        <td>
+                            <span class="status-badge {{ 'active' if provider.status == 'approved' else 'pending' if provider.status == 'pending' else 'revoked' }}">
+                                {{ provider.status }}
+                            </span>
+                        </td>
+                        <td class="text-muted">{{ provider.created_at.strftime('%Y-%m-%d') if provider.created_at else '' }}</td>
+                        <td>
+                            {% if provider.status == 'pending' %}
+                            <button type="button" class="btn btn-small btn-success" onclick="updateProviderStatus({{ provider.id }}, 'approved')">Approve</button>
+                            <button type="button" class="btn btn-small btn-danger" onclick="updateProviderStatus({{ provider.id }}, 'rejected')">Reject</button>
+                            {% elif provider.status == 'approved' %}
+                            <button type="button" class="btn btn-small btn-danger" onclick="updateProviderStatus({{ provider.id }}, 'suspended')">Suspend</button>
+                            {% elif provider.status == 'suspended' %}
+                            <button type="button" class="btn btn-small btn-success" onclick="updateProviderStatus({{ provider.id }}, 'approved')">Reactivate</button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <p>No providers found</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .filter-bar {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 24px;
+    }
+
+    .filter-btn {
+        padding: 8px 16px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: all var(--transition);
+    }
+
+    .filter-btn:hover {
+        background: var(--accent-subtle);
+    }
+
+    .filter-btn.active {
+        background: var(--text-primary);
+        color: var(--bg-primary);
+        border-color: var(--text-primary);
+    }
+
+    .provider-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .provider-thumb {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-sm);
+        object-fit: cover;
+    }
+
+    .providers-table td {
+        vertical-align: middle;
+    }
+</style>
+
+<script>
+function getToken() {
+    const cookies = document.cookie.split(';');
+    for (let cookie of cookies) {
+        const [name, value] = cookie.trim().split('=');
+        if (name === 'admin_token') return value;
+    }
+    return localStorage.getItem('admin_token');
+}
+
+async function updateProviderStatus(providerId, newStatus) {
+    const token = getToken();
+    if (!token) {
+        window.location.href = '/admin/login';
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/admin/providers/${providerId}/status`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ status: newStatus })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message || 'Failed to update status');
+        }
+    } catch (error) {
+        alert('Network error: ' + error.message);
+    }
+}
+</script>
+{% endblock %}

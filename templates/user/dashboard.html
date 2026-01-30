@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}My Dashboard{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Dashboard</h1>
+        <a href="/user/login" class="btn btn-secondary" onclick="logout()">Logout</a>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- Profile Card -->
+        <div class="card profile-card">
+            <div class="card-body">
+                <div class="profile-header">
+                    {% if user.nostr_picture %}
+                    <img src="{{ user.nostr_picture }}" alt="Profile" class="profile-picture">
+                    {% else %}
+                    <div class="profile-picture-placeholder">
+                        {{ user.nostr_name[0] if user.nostr_name else '?' }}
+                    </div>
+                    {% endif %}
+                    <div class="profile-info">
+                        <h2>{{ user.nostr_name or 'Anonymous' }}</h2>
+                        {% if user.nostr_nip05 %}
+                        <span class="nip05">{{ user.nostr_nip05 }}</span>
+                        {% endif %}
+                        <code class="pubkey">{{ user.nostr_pubkey[:16] }}...</code>
+                    </div>
+                </div>
+                <div class="profile-actions">
+                    <a href="/user/profile" class="btn btn-secondary">Edit Profile</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <span class="stat-value">{{ stats.total_orders }}</span>
+                <span class="stat-label">Total Orders</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{ stats.active_orders }}</span>
+                <span class="stat-label">Active</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{ stats.completed_orders }}</span>
+                <span class="stat-label">Completed</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="card">
+        <div class="card-header">
+            <h2>Recent Orders</h2>
+            <a href="/user/orders" class="btn btn-small btn-secondary">View All</a>
+        </div>
+        <div class="card-body">
+            {% if recent_orders %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Order</th>
+                        <th>File</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in recent_orders %}
+                    <tr>
+                        <td>
+                            <a href="/user/orders/{{ order.order_uuid }}">
+                                #{{ order.order_uuid[:8] }}
+                            </a>
+                        </td>
+                        <td>{{ order.original_filename or order.filename }}</td>
+                        <td>{{ "{:,}".format(order.total_price_sats).replace(",", " ") }} Sats</td>
+                        <td>
+                            <span class="status-badge status-{{ order.order_status.value }}">
+                                {{ order.order_status.value }}
+                            </span>
+                        </td>
+                        <td class="text-muted">{{ order.created_at.strftime('%Y-%m-%d') if order.created_at else '' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <p>No orders yet</p>
+                <a href="/" class="btn btn-primary">Start an Order</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        margin-bottom: 24px;
+    }
+
+    .profile-card .card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .profile-header {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .profile-picture {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    .profile-picture-placeholder {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: var(--accent-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        font-weight: bold;
+        color: var(--accent);
+    }
+
+    .profile-info h2 {
+        margin-bottom: 4px;
+    }
+
+    .profile-info .nip05 {
+        color: var(--accent);
+        font-size: 0.9rem;
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .profile-info .pubkey {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+    }
+
+    .stats-row {
+        display: flex;
+        gap: 16px;
+    }
+
+    .stats-row .stat-card {
+        flex: 1;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 40px;
+    }
+
+    .empty-state p {
+        margin-bottom: 16px;
+        color: var(--text-muted);
+    }
+
+    @media (max-width: 768px) {
+        .dashboard-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .stats-row {
+            flex-direction: column;
+        }
+    }
+</style>
+
+<script>
+function logout() {
+    localStorage.removeItem('user_token');
+    document.cookie = 'user_token=; Max-Age=0; path=/';
+}
+</script>
+{% endblock %}

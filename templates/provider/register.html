@@ -1,0 +1,1002 @@
+{% extends "base.html" %}
+
+{% block title %}Become a Provider{% endblock %}
+
+{% block head %}
+<style>
+    .auth-container {
+        max-width: 600px;
+        margin: 40px auto;
+        padding: 20px;
+    }
+
+    .auth-title {
+        color: #fff;
+        font-size: 1.8rem;
+        margin-bottom: 10px;
+        text-align: center;
+    }
+
+    .auth-subtitle {
+        color: #888;
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .auth-divider {
+        display: flex;
+        align-items: center;
+        margin: 30px 0;
+        color: #666;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: #333;
+    }
+
+    .auth-divider span {
+        padding: 0 15px;
+        font-size: 0.9rem;
+    }
+
+    .auth-hint {
+        color: #888;
+        font-size: 0.85rem;
+        text-align: center;
+        margin-top: 15px;
+    }
+
+    .auth-hint a {
+        color: #ff931c;
+    }
+
+    .auth-footer {
+        text-align: center;
+        margin-top: 25px;
+        color: #888;
+    }
+
+    .auth-footer a {
+        color: #ff931c;
+    }
+
+    /* Login Grid - 2x2 */
+    .login-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    @media (max-width: 480px) {
+        .login-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .login-tile {
+        background: #1e1e1e;
+        border: 2px solid #333;
+        border-radius: 16px;
+        padding: 20px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        min-height: 140px;
+        justify-content: center;
+        position: relative;
+    }
+
+    .login-tile:hover {
+        border-color: #ff931c;
+        background: #252525;
+        transform: translateY(-2px);
+    }
+
+    .login-tile.primary {
+        background: linear-gradient(135deg, #420069 0%, #2a0045 100%);
+        border-color: #5a0090;
+    }
+
+    .login-tile.primary:hover {
+        border-color: #7a00b8;
+        background: linear-gradient(135deg, #520080 0%, #350055 100%);
+    }
+
+    .login-tile-icon {
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+    }
+
+    .login-tile-icon svg {
+        width: 28px;
+        height: 28px;
+        fill: currentColor;
+    }
+
+    .login-tile-title {
+        font-weight: 600;
+        font-size: 1rem;
+        color: #fff;
+    }
+
+    .login-tile-desc {
+        font-size: 0.8rem;
+        color: #888;
+        line-height: 1.3;
+    }
+
+    .login-tile.primary .login-tile-desc {
+        color: rgba(255, 255, 255, 0.6);
+    }
+
+    .login-tile-badge {
+        background: #ff931c;
+        color: #000;
+        font-size: 0.65rem;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-weight: bold;
+        position: absolute;
+        top: -8px;
+        right: -8px;
+    }
+
+    /* No Nostr link */
+    .no-nostr-link {
+        text-align: center;
+        margin-top: 15px;
+    }
+
+    .no-nostr-link a {
+        color: #888;
+        font-size: 0.85rem;
+        text-decoration: none;
+    }
+
+    .no-nostr-link a:hover {
+        color: #ff931c;
+    }
+
+    /* Status indicator */
+    .login-status {
+        text-align: center;
+        padding: 15px;
+        margin-bottom: 20px;
+        border-radius: 10px;
+        display: none;
+    }
+
+    .login-status.show {
+        display: block;
+    }
+
+    .login-status.connecting {
+        background: rgba(52, 152, 219, 0.2);
+        color: #3498db;
+    }
+
+    .login-status.success {
+        background: rgba(46, 204, 113, 0.2);
+        color: #2ecc71;
+    }
+
+    .login-status.error {
+        background: rgba(231, 76, 60, 0.2);
+        color: #e74c3c;
+    }
+
+    .login-status .spinner {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 2px solid currentColor;
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin-right: 8px;
+        vertical-align: middle;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Modal styles */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.9);
+        z-index: 9999;
+        justify-content: center;
+        align-items: center;
+    }
+
+    @media (min-width: 1025px) {
+        .modal-overlay {
+            left: 264px;
+        }
+        body.sidebar-minimized .modal-overlay {
+            left: 28px;
+        }
+    }
+
+    .modal-overlay.show {
+        display: flex;
+    }
+
+    .modal-content {
+        background: #212121;
+        border: 4px solid #000;
+        border-radius: 20px;
+        padding: 30px;
+        text-align: center;
+        max-width: 440px;
+        width: calc(100% - 40px);
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-content h3 {
+        color: #fff;
+        margin-bottom: 10px;
+    }
+
+    .modal-content p {
+        color: #888;
+        margin-bottom: 20px;
+        font-size: 0.9rem;
+    }
+
+    .bunker-input-group {
+        display: flex;
+        gap: 10px;
+    }
+
+    .bunker-input {
+        flex: 1;
+        padding: 12px 15px;
+        background: #1a1a1a;
+        border: 2px solid #333;
+        border-radius: 10px;
+        color: #fff;
+        font-size: 0.9rem;
+    }
+
+    .bunker-input:focus {
+        outline: none;
+        border-color: #ff931c;
+    }
+
+    .bunker-input::placeholder {
+        color: #666;
+    }
+
+    .bunker-submit {
+        padding: 12px 20px;
+        background: #ff931c;
+        color: #000;
+        border: none;
+        border-radius: 10px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .bunker-submit:hover {
+        background: #ffaa4c;
+    }
+
+    .qr-container {
+        background: #fff;
+        padding: 10px;
+        border-radius: 12px;
+        display: inline-block;
+        margin-bottom: 15px;
+    }
+
+    .qr-container canvas {
+        display: block;
+        width: 250px;
+        height: 250px;
+    }
+
+    .paste-section textarea {
+        width: 100%;
+        padding: 12px;
+        background: #1a1a1a;
+        border: 2px solid #333;
+        border-radius: 10px;
+        color: #fff;
+        font-size: 0.85rem;
+        font-family: monospace;
+        resize: vertical;
+        min-height: 100px;
+        box-sizing: border-box;
+    }
+
+    .paste-section textarea:focus {
+        outline: none;
+        border-color: #ff931c;
+    }
+
+    .paste-section button {
+        margin-top: 10px;
+        padding: 12px 24px;
+        background: #ff931c;
+        color: #000;
+        border: none;
+        border-radius: 20px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    .modal-tabs {
+        display: flex;
+        margin-bottom: 20px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #1a1a1a;
+    }
+
+    .modal-tab {
+        flex: 1;
+        padding: 12px;
+        background: transparent;
+        border: none;
+        color: #888;
+        cursor: pointer;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+    }
+
+    .modal-tab.active {
+        background: #ff931c;
+        color: #000;
+        font-weight: bold;
+    }
+
+    .modal-tab:hover:not(.active) {
+        color: #fff;
+    }
+
+    .tab-content {
+        display: none;
+    }
+
+    .tab-content.active {
+        display: block;
+    }
+
+    .modal-btn {
+        padding: 10px 20px;
+        border-radius: 20px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        border: 2px solid #444;
+        background: #333;
+        color: #fff;
+        margin: 5px;
+    }
+
+    .modal-btn:hover {
+        border-color: #ff931c;
+    }
+
+    .modal-btn.close {
+        background: transparent;
+        border-color: transparent;
+        color: #888;
+    }
+
+    .modal-btn.primary {
+        background: #ff931c;
+        color: #000;
+        border-color: #ff931c;
+    }
+
+    /* Loading overlay */
+    .loading-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .loading-overlay.show {
+        display: flex;
+    }
+
+    .loading-content {
+        text-align: center;
+        color: #fff;
+    }
+
+    .loading-spinner {
+        width: 48px;
+        height: 48px;
+        border: 4px solid #333;
+        border-top-color: #ff931c;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin: 0 auto 15px;
+    }
+
+    /* No Nostr Modal */
+    .nostr-create-info {
+        color: #ccc;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        margin: 20px 0;
+    }
+
+    .nostr-create-info a {
+        color: #ff931c;
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    .nostr-create-info a:hover {
+        text-decoration: underline;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="pod-card">
+        <h1 class="auth-title">Become a Provider</h1>
+        <p class="auth-subtitle">Join the global network of Bitcoin 3D printing providers</p>
+
+        <div class="pod-grid pod-grid--2" style="margin-bottom: 30px;">
+            <div class="pod-card pod-card--sm pod-card--feature">
+                <span class="feature-icon">&#9889;</span>
+                <h3>Lightning Payments</h3>
+                <p>Receive 95% of every order directly to your Lightning address</p>
+            </div>
+            <div class="pod-card pod-card--sm pod-card--feature">
+                <span class="feature-icon">&#127758;</span>
+                <h3>Global Reach</h3>
+                <p>Connect with customers worldwide through our marketplace</p>
+            </div>
+            <div class="pod-card pod-card--sm pod-card--feature">
+                <span class="feature-icon">&#128274;</span>
+                <h3>Your Keys</h3>
+                <p>Nostr-based identity - no passwords, full ownership</p>
+            </div>
+            <div class="pod-card pod-card--sm pod-card--feature">
+                <span class="feature-icon">&#128736;</span>
+                <h3>WordPress Plugin</h3>
+                <p>Easy integration with your existing WooCommerce shop</p>
+            </div>
+        </div>
+
+        <div class="auth-divider">
+            <span>Start Registration</span>
+        </div>
+
+        <!-- Status indicator -->
+        <div id="loginStatus" class="login-status"></div>
+
+        <!-- Login Grid 2x2 -->
+        <div class="login-grid">
+            <!-- 1. Extension -->
+            <div id="extensionTile" class="login-tile primary">
+                <span class="login-tile-badge">Recommended</span>
+                <div class="login-tile-icon">
+                    <svg viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z"/></svg>
+                </div>
+                <span class="login-tile-title">Browser Extension</span>
+                <span class="login-tile-desc">Alby, nos2x, Flamingo</span>
+            </div>
+
+            <!-- 2. NPub & 2FA via DM -->
+            <div id="loginCodeTile" class="login-tile">
+                <div class="login-tile-icon">
+                    <img src="/static/images/npubicon.svg" alt="npub" style="width: 34px; height: 34px;">
+                </div>
+                <span class="login-tile-title">NPub & 2FA</span>
+                <span class="login-tile-desc">via Nostr DM</span>
+            </div>
+
+            <!-- 3. Nostr Connect -->
+            <div id="bunkerTile" class="login-tile">
+                <div class="login-tile-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+                </div>
+                <span class="login-tile-title">Nostr Connect</span>
+                <span class="login-tile-desc">nsecBunker, nsec.app</span>
+            </div>
+
+            <!-- 4. QR / Paste -->
+            <div id="manualTile" class="login-tile">
+                <div class="login-tile-icon">
+                    <svg viewBox="0 0 24 24"><path d="M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zm-6 4h2v2h-2zm2 2h2v2h-2zm-2 2h2v2h-2zm4-4h2v2h-2zm2 2h2v2h-2zm-2 2h2v2h-2zm2 2h2v2h-2z"/></svg>
+                </div>
+                <span class="login-tile-title">QR / Paste</span>
+                <span class="login-tile-desc">Scan or paste event</span>
+            </div>
+        </div>
+
+        <!-- No Nostr link -->
+        <div class="no-nostr-link">
+            <a href="#" id="noNostrLink">Don't have Nostr yet?</a>
+        </div>
+
+        <div class="auth-footer">
+            <p>Already registered? <a href="/provider/login">Login here</a></p>
+        </div>
+    </div>
+</div>
+
+<!-- No Nostr Modal -->
+<div id="noNostrModal" class="modal-overlay">
+    <div class="modal-content">
+        <h3>No Nostr Account?</h3>
+        <p class="nostr-create-info">
+            Create a new Nostr identity on <a href="https://joinnostr.com" target="_blank" rel="noopener">joinnostr.com</a>, then come back and register with your Npub!
+        </p>
+
+        <button class="modal-btn close" style="margin-top: 20px;" onclick="closeModal('noNostrModal')">Got it</button>
+    </div>
+</div>
+
+<!-- Nostr Connect Modal -->
+<div id="bunkerModal" class="modal-overlay">
+    <div class="modal-content">
+        <h3>Nostr Connect</h3>
+        <p>Enter your bunker URL to connect securely</p>
+        <div class="bunker-input-group">
+            <input type="text" id="bunkerInput" class="bunker-input" placeholder="bunker://...">
+            <button class="bunker-submit" id="bunkerSubmit">Connect</button>
+        </div>
+        <p class="auth-hint" style="margin-top: 10px;">
+            Get a bunker URL from <a href="https://nsec.app" target="_blank">nsec.app</a> or
+            <a href="https://nsecbunker.com" target="_blank">nsecBunker</a>
+        </p>
+        <button class="modal-btn close" onclick="closeModal('bunkerModal')">Cancel</button>
+    </div>
+</div>
+
+<!-- QR / Paste Modal -->
+<div id="manualModal" class="modal-overlay">
+    <div class="modal-content">
+        <h3>Sign with Mobile App</h3>
+
+        <div class="modal-tabs">
+            <button class="modal-tab active" data-tab="qr">Scan QR</button>
+            <button class="modal-tab" data-tab="paste">Paste Event</button>
+        </div>
+
+        <div id="qrTab" class="tab-content active">
+            <p>Scan this code with your Nostr app</p>
+            <div class="qr-container" id="qrContainer" style="display: none;">
+                <canvas id="qrCanvas" width="200" height="200"></canvas>
+            </div>
+            <p id="qrLoading" style="color: #888; font-size: 0.9rem; margin: 10px 0;">Generating QR code...</p>
+            <p id="qrError" style="color: #e74c3c; font-size: 0.9rem; display: none; margin: 10px 0;"></p>
+            <button class="modal-btn" id="copyQrData">Copy Data</button>
+        </div>
+
+        <div id="pasteTab" class="tab-content">
+            <p>Paste the signed event from your app</p>
+            <div class="paste-section">
+                <textarea id="pasteInput" placeholder='{"id":"...","pubkey":"...","sig":"..."}'></textarea>
+                <button id="submitPaste">Verify & Register</button>
+            </div>
+        </div>
+
+        <button class="modal-btn close" onclick="closeModal('manualModal')">Cancel</button>
+    </div>
+</div>
+
+<!-- Login Code Modal -->
+<div id="loginCodeModal" class="modal-overlay">
+    <div class="modal-content">
+        <h3>Register via Nostr DM</h3>
+        <p>Enter your npub and we'll send a secret word to your Nostr inbox</p>
+
+        <div class="npub-input-section">
+            <input type="text" id="npubInput" placeholder="npub1..." style="width: 100%; padding: 12px 15px; background: #1a1a1a; border: 2px solid #333; border-radius: 10px; color: #fff; font-size: 0.9rem; margin-bottom: 10px; box-sizing: border-box;">
+            <button class="modal-btn primary" id="sendLoginCode">Send Login Word</button>
+        </div>
+
+        <div id="codeInputSection" style="display: none; margin-top: 20px;">
+            <p>Enter the secret word sent to your Nostr DMs:</p>
+            <input type="text" id="loginCodeInput" placeholder="satoshi" maxlength="20" style="width: 100%; padding: 12px 15px; background: #1a1a1a; border: 2px solid #333; border-radius: 10px; color: #fff; font-size: 1.3rem; text-align: center; text-transform: lowercase; margin-bottom: 10px; box-sizing: border-box;">
+            <button class="modal-btn primary" id="verifyLoginCode">Verify</button>
+        </div>
+
+        <button class="modal-btn close" style="margin-top: 15px;" onclick="closeModal('loginCodeModal')">Cancel</button>
+    </div>
+</div>
+
+<!-- Loading overlay -->
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <p id="loadingText">Connecting to Nostr...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/qrious.min.js"></script>
+<script src="/static/js/nostr-login.js"></script>
+<script>
+let qrData = null;
+let currentPubkey = null;
+
+// Initialize NostrLogin for Provider Registration
+const nostrLogin = new NostrLogin({
+    challengeEndpoint: '/provider/auth/challenge',
+    verifyEndpoint: '/provider/auth/verify',
+    onSuccess: (result) => {
+        // Store token for registration form
+        if (result.token) {
+            sessionStorage.setItem('provider_auth_token', result.token);
+            localStorage.setItem('pod21_token', result.token);
+        }
+        // Store pubkey for registration
+        if (currentPubkey) {
+            sessionStorage.setItem('provider_pubkey', currentPubkey);
+        }
+        showLoading('Redirecting...');
+        // Use server redirect or fallback with pubkey
+        const redirectUrl = result.redirect || `/provider/register/complete?pubkey=${currentPubkey || ''}`;
+        window.location.href = redirectUrl;
+    },
+    onError: (error) => {
+        hideLoading();
+        showStatus('error', error.message);
+    },
+    onStatusChange: (status, message) => {
+        if (['connecting', 'challenge', 'signing', 'verifying', 'preparing', 'opening'].includes(status)) {
+            showStatus('connecting', message);
+        } else if (status === 'success') {
+            showStatus('success', message);
+        } else if (status === 'error') {
+            showStatus('error', message);
+        }
+    }
+});
+
+// Override verify for registration-specific response
+const originalVerify = nostrLogin.verifyWithServer.bind(nostrLogin);
+nostrLogin.verifyWithServer = async function(challenge, signedEvent) {
+    currentPubkey = signedEvent.pubkey;
+    const response = await fetch(this.verifyEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(signedEvent)
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+        throw new Error(result.error || result.message || 'Authentication failed');
+    }
+    return result;
+};
+
+// UI Helpers
+function showStatus(type, message) {
+    const el = document.getElementById('loginStatus');
+    el.className = `login-status show ${type}`;
+    el.innerHTML = type === 'connecting'
+        ? `<span class="spinner"></span>${message}`
+        : message;
+}
+
+function hideStatus() {
+    document.getElementById('loginStatus').classList.remove('show');
+}
+
+function showLoading(text = 'Connecting to Nostr...') {
+    document.getElementById('loadingText').textContent = text;
+    document.getElementById('loadingOverlay').classList.add('show');
+}
+
+function hideLoading() {
+    document.getElementById('loadingOverlay').classList.remove('show');
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.remove('show');
+}
+
+function openModal(id) {
+    document.getElementById(id).classList.add('show');
+}
+
+// Tile click handlers
+document.getElementById('extensionTile').addEventListener('click', async () => {
+    if (!nostrLogin.hasExtension()) {
+        showStatus('error', 'No Nostr extension found. Install Alby or nos2x first.');
+        return;
+    }
+    hideStatus();
+    try {
+        await nostrLogin.loginWithExtension();
+    } catch (e) {}
+});
+
+// No Nostr link
+document.getElementById('noNostrLink').addEventListener('click', (e) => {
+    e.preventDefault();
+    openModal('noNostrModal');
+});
+
+document.getElementById('loginCodeTile').addEventListener('click', () => {
+    hideStatus();
+    openModal('loginCodeModal');
+});
+
+document.getElementById('bunkerTile').addEventListener('click', () => {
+    hideStatus();
+    openModal('bunkerModal');
+});
+
+document.getElementById('manualTile').addEventListener('click', async () => {
+    hideStatus();
+    openModal('manualModal');
+
+    const loadingEl = document.getElementById('qrLoading');
+    const errorEl = document.getElementById('qrError');
+    const canvasEl = document.getElementById('qrCanvas');
+    const containerEl = document.getElementById('qrContainer');
+
+    loadingEl.style.display = 'block';
+    errorEl.style.display = 'none';
+    containerEl.style.display = 'none';
+
+    // Generate QR
+    try {
+        console.log('Getting challenge...');
+        const challenge = await nostrLogin.getChallenge();
+        console.log('Got challenge:', challenge);
+
+        // Generate ephemeral keypair for nostrconnect
+        const randomBytes = new Uint8Array(32);
+        crypto.getRandomValues(randomBytes);
+        const clientPubkey = Array.from(randomBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+
+        // Create nostrconnect:// URL (NIP-46 format)
+        const metadata = {
+            name: 'POD21 Provider Registration',
+            url: window.location.origin,
+            description: 'Register as POD21 Provider'
+        };
+
+        const nostrConnectUrl = `nostrconnect://${clientPubkey}?` +
+            `relay=${encodeURIComponent('wss://relay.damus.io')}&` +
+            `metadata=${encodeURIComponent(JSON.stringify(metadata))}`;
+
+        qrData = nostrConnectUrl;
+        console.log('QR data:', qrData);
+
+        // Check if QRious library is loaded
+        if (typeof QRious === 'undefined') {
+            throw new Error('QRious library not loaded');
+        }
+
+        // Use QRious to generate QR code
+        new QRious({
+            element: canvasEl,
+            value: qrData,
+            size: 250,
+            level: 'L',
+            background: '#ffffff',
+            foreground: '#000000'
+        });
+
+        loadingEl.style.display = 'none';
+        containerEl.style.display = 'inline-block';
+        console.log('QR code generated successfully');
+    } catch (error) {
+        console.error('QR generation failed:', error);
+        loadingEl.style.display = 'none';
+        containerEl.style.display = 'none';
+        errorEl.textContent = 'Failed to generate QR code: ' + error.message;
+        errorEl.style.display = 'block';
+    }
+});
+
+// Modal tabs
+document.querySelectorAll('.modal-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        const tabName = tab.dataset.tab;
+        document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tabName + 'Tab').classList.add('active');
+    });
+});
+
+// Bunker submit
+document.getElementById('bunkerSubmit').addEventListener('click', async () => {
+    const url = document.getElementById('bunkerInput').value.trim();
+    if (!url) {
+        showStatus('error', 'Please enter a bunker URL');
+        return;
+    }
+    closeModal('bunkerModal');
+    try {
+        await nostrLogin.loginWithBunkerUrl(url);
+    } catch (e) {
+        showStatus('error', e.message);
+    }
+});
+
+// Copy QR data
+document.getElementById('copyQrData').addEventListener('click', async () => {
+    const btn = document.getElementById('copyQrData');
+    if (!qrData) {
+        btn.textContent = 'No data!';
+        setTimeout(() => btn.textContent = 'Copy Data', 2000);
+        return;
+    }
+
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(qrData);
+        } else {
+            const textArea = document.createElement('textarea');
+            textArea.value = qrData;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-999999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+        }
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy Data', 2000);
+    } catch (error) {
+        console.error('Copy failed:', error);
+        btn.textContent = 'Failed!';
+        setTimeout(() => btn.textContent = 'Copy Data', 2000);
+    }
+});
+
+// Paste submit
+document.getElementById('submitPaste').addEventListener('click', async () => {
+    const input = document.getElementById('pasteInput').value.trim();
+    if (!input) {
+        showStatus('error', 'Please paste a signed event');
+        return;
+    }
+    closeModal('manualModal');
+    showLoading('Verifying...');
+    try {
+        await nostrLogin.processSignedEvent(input);
+    } catch (e) {
+        hideLoading();
+    }
+});
+
+// Close modals on escape
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
+    }
+});
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(modal => {
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.remove('show');
+    });
+});
+
+// Enter key handlers
+document.getElementById('bunkerInput').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') document.getElementById('bunkerSubmit').click();
+});
+
+// Send login code
+document.getElementById('sendLoginCode').addEventListener('click', async () => {
+    const npub = document.getElementById('npubInput').value.trim();
+    if (!npub || !npub.startsWith('npub1')) {
+        showStatus('error', 'Please enter a valid npub');
+        return;
+    }
+
+    showLoading('Sending login word...');
+
+    try {
+        const response = await fetch('/api/user/auth/send-login-code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ npub })
+        });
+
+        const result = await response.json();
+        hideLoading();
+
+        if (result.success) {
+            document.getElementById('codeInputSection').style.display = 'block';
+            document.getElementById('npubInput').disabled = true;
+            document.getElementById('sendLoginCode').style.display = 'none';
+            showStatus('success', 'Login word sent! Check your Nostr DMs.');
+        } else {
+            showStatus('error', result.message || 'Failed to send code');
+        }
+    } catch (e) {
+        hideLoading();
+        showStatus('error', 'Failed to send login word');
+    }
+});
+
+// Verify login code - redirects to provider registration completion
+document.getElementById('verifyLoginCode').addEventListener('click', async () => {
+    const npub = document.getElementById('npubInput').value.trim();
+    const code = document.getElementById('loginCodeInput').value.trim().toLowerCase();
+
+    if (!code || code.length < 3) {
+        showStatus('error', 'Please enter the secret word');
+        return;
+    }
+
+    showLoading('Verifying...');
+
+    try {
+        const response = await fetch('/api/user/auth/verify-login-code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ npub, code })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            // Store token for registration completion
+            sessionStorage.setItem('provider_auth_token', result.token);
+            localStorage.setItem('pod21_token', result.token);
+
+            // Get hex pubkey from response
+            const pubkeyHex = result.user?.pubkey || '';
+            sessionStorage.setItem('provider_pubkey', pubkeyHex);
+
+            showLoading('Redirecting to registration...');
+            window.location.href = `/provider/register/complete?pubkey=${pubkeyHex}`;
+        } else {
+            hideLoading();
+            showStatus('error', result.message || 'Invalid word');
+        }
+    } catch (e) {
+        hideLoading();
+        showStatus('error', 'Verification failed');
+    }
+});
+
+// Enter key for login code inputs
+document.getElementById('npubInput').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') document.getElementById('sendLoginCode').click();
+});
+
+document.getElementById('loginCodeInput').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') document.getElementById('verifyLoginCode').click();
+});
+</script>
+{% endblock %}

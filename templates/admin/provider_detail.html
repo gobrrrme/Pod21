@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block title %}Provider: {{ provider.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>{{ provider.name }}</h1>
+        <a href="/admin/providers" class="btn btn-secondary">Back to Providers</a>
+    </div>
+
+    <div class="provider-detail-grid">
+        <!-- Provider Info -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Provider Information</h2>
+                <span class="status-badge {{ 'active' if provider.status == 'approved' else 'pending' if provider.status == 'pending' else 'revoked' }}">
+                    {{ provider.status }}
+                </span>
+            </div>
+            <div class="card-body">
+                {% if provider.logo_url %}
+                <div class="provider-logo-large">
+                    <img src="{{ provider.logo_url }}" alt="{{ provider.name }}">
+                </div>
+                {% endif %}
+
+                <div class="detail-row">
+                    <span class="label">Business Name</span>
+                    <span class="value">{{ provider.name }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Nostr Public Key</span>
+                    <span class="value"><code>{{ provider.nostr_pubkey }}</code></span>
+                </div>
+                {% if provider.nostr_npub %}
+                <div class="detail-row">
+                    <span class="label">Nostr npub</span>
+                    <span class="value"><code>{{ provider.nostr_npub }}</code></span>
+                </div>
+                {% endif %}
+                <div class="detail-row">
+                    <span class="label">Lightning Address</span>
+                    <span class="value">
+                        <span class="lightning-icon">&#9889;</span>
+                        {{ provider.lightning_address }}
+                    </span>
+                </div>
+                {% if provider.website_url %}
+                <div class="detail-row">
+                    <span class="label">Website</span>
+                    <span class="value">
+                        <a href="{{ provider.website_url }}" target="_blank">{{ provider.website_url }}</a>
+                    </span>
+                </div>
+                {% endif %}
+                {% if provider.bio %}
+                <div class="detail-row">
+                    <span class="label">Bio</span>
+                    <span class="value">{{ provider.bio }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Location -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Location</h2>
+            </div>
+            <div class="card-body">
+                <div class="detail-row">
+                    <span class="label">City</span>
+                    <span class="value">{{ provider.city or '-' }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Country</span>
+                    <span class="value">{{ provider.country or '-' }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Coordinates</span>
+                    <span class="value">{{ provider.latitude }}, {{ provider.longitude }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Statistics</h2>
+            </div>
+            <div class="card-body">
+                <div class="detail-row">
+                    <span class="label">Total Orders</span>
+                    <span class="value">{{ provider.total_orders or 0 }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Rating</span>
+                    <span class="value">{{ provider.rating or 0 }}/5</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Active</span>
+                    <span class="value">{{ 'Yes' if provider.is_active else 'No' }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Joined</span>
+                    <span class="value">{{ provider.created_at }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Actions</h2>
+            </div>
+            <div class="card-body">
+                <div class="action-buttons-vertical">
+                    {% if provider.status == 'pending' %}
+                    <button type="button" class="btn btn-success" onclick="updateProviderStatus({{ provider.id }}, 'approved')">Approve Provider</button>
+                    <button type="button" class="btn btn-danger" onclick="updateProviderStatus({{ provider.id }}, 'rejected')">Reject Provider</button>
+                    {% elif provider.status == 'approved' %}
+                    <button type="button" class="btn btn-danger" onclick="updateProviderStatus({{ provider.id }}, 'suspended')">Suspend Provider</button>
+                    {% elif provider.status == 'suspended' %}
+                    <button type="button" class="btn btn-success" onclick="updateProviderStatus({{ provider.id }}, 'approved')">Reactivate Provider</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Provider Orders -->
+    {% if orders %}
+    <div class="card">
+        <div class="card-header">
+            <h2>Orders ({{ orders|length }})</h2>
+        </div>
+        <div class="card-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>File</th>
+                        <th>Amount</th>
+                        <th>Payment</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td>
+                            <a href="/admin/orders/{{ order.order_uuid }}">
+                                #{{ order.order_uuid[:8] }}
+                            </a>
+                        </td>
+                        <td>{{ order.original_filename or order.filename }}</td>
+                        <td>{{ "{:,}".format(order.total_price_sats).replace(",", " ") }} Sats</td>
+                        <td>
+                            <span class="payment-badge {{ order.payment_status.value }}">
+                                {{ order.payment_status.value }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ order.order_status.value }}">
+                                {{ order.order_status.value }}
+                            </span>
+                        </td>
+                        <td class="text-muted">{{ order.created_at.strftime('%Y-%m-%d') if order.created_at else '' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .provider-detail-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+        margin-bottom: 24px;
+    }
+
+    .provider-logo-large {
+        margin-bottom: 24px;
+    }
+
+    .provider-logo-large img {
+        max-width: 150px;
+        border-radius: var(--radius-md);
+    }
+
+    .action-buttons-vertical {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .action-buttons-vertical .btn {
+        width: 100%;
+    }
+
+    @media (max-width: 768px) {
+        .provider-detail-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script>
+function getToken() {
+    const cookies = document.cookie.split(';');
+    for (let cookie of cookies) {
+        const [name, value] = cookie.trim().split('=');
+        if (name === 'admin_token') return value;
+    }
+    return localStorage.getItem('admin_token');
+}
+
+async function updateProviderStatus(providerId, newStatus) {
+    const token = getToken();
+    if (!token) {
+        window.location.href = '/admin/login';
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/admin/providers/${providerId}/status`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ status: newStatus })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message || 'Failed to update status');
+        }
+    } catch (error) {
+        alert('Network error: ' + error.message);
+    }
+}
+</script>
+{% endblock %}

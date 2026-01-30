@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}API Key Created{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>API Key Created</h1>
+    </div>
+
+    <div class="alert alert-warning">
+        <strong>Important:</strong> Save your API Secret now! It will only be shown once.
+    </div>
+
+    <div class="card provider-card">
+        <div class="card-header">
+            <h2>{{ name }}</h2>
+        </div>
+        <div class="card-body">
+            <div class="credential-box">
+                <div class="credential-item">
+                    <label>API Key</label>
+                    <div class="credential-value">
+                        <code id="apiKey">{{ api_key }}</code>
+                        <button class="btn btn-small" onclick="copyToClipboard('apiKey')">Copy</button>
+                    </div>
+                </div>
+
+                <div class="credential-item">
+                    <label>API Secret <span class="badge badge-danger">Save This!</span></label>
+                    <div class="credential-value">
+                        <code id="apiSecret">{{ api_secret }}</code>
+                        <button class="btn btn-small" onclick="copyToClipboard('apiSecret')">Copy</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="warning-box">
+                <p><strong>Store your API Secret securely.</strong></p>
+                <p>This is the only time it will be displayed. If you lose it, you'll need to generate a new key.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <a href="/provider/api-keys" class="btn btn-primary">Done</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function copyToClipboard(elementId) {
+    const text = document.getElementById(elementId).textContent;
+    navigator.clipboard.writeText(text).then(() => {
+        alert('Copied to clipboard!');
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+# Pod21 - The Decentralized 3D Printing Network
+# https://pod21.com
+
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://pod21.com/sitemap.xml
+
+# Disallow admin and API endpoints
+Disallow: /admin/
+Disallow: /api/
+Disallow: /provider/dashboard
+Disallow: /provider/orders
+Disallow: /provider/earnings
+Disallow: /provider/api-keys
+Disallow: /user/dashboard
+Disallow: /user/orders
+Disallow: /user/profile
+Disallow: /payment/
+
+# Allow crawling of main pages
+Allow: /
+Allow: /about
+Allow: /providers
+Allow: /provider/register
+Allow: /provider/login
+Allow: /user/login
+
+# Crawl delay for politeness
+Crawl-delay: 1

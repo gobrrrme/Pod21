@@ -1,0 +1,663 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout - Order #{{ order.order_uuid[:8] }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Checkout</h1>
+    </div>
+
+    <div class="checkout-grid">
+        <!-- Order Summary -->
+        <div class="card checkout-card">
+            <div class="card-header">
+                <h2>Order Summary</h2>
+            </div>
+            <div class="card-body">
+                <div class="detail-row">
+                    <span class="label">Order ID:</span>
+                    <span class="value"><code>{{ order.order_uuid[:8] }}</code></span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">File:</span>
+                    <span class="value">{{ order.original_filename or order.filename }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Quality:</span>
+                    <span class="value">{{ order.quality }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="label">Material:</span>
+                    <span class="value">{{ order.material_type }}</span>
+                </div>
+                {% if order.color %}
+                <div class="detail-row">
+                    <span class="label">Color:</span>
+                    <span class="value">{{ order.color }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Provider Info -->
+        {% if provider %}
+        <div class="card checkout-card">
+            <div class="card-header">
+                <h2>Print Provider</h2>
+            </div>
+            <div class="card-body provider-card-body">
+                <div class="provider-info">
+                    {% if provider.nostr_pubkey %}
+                    <a href="https://njump.me/{{ provider.nostr_pubkey }}" target="_blank" rel="noopener" class="provider-avatar-link">
+                    {% endif %}
+                        {% if provider.nostr_picture %}
+                        <img src="{{ provider.nostr_picture }}" alt="{{ provider.name }}" class="provider-avatar">
+                        {% elif provider.logo_url %}
+                        <img src="{{ provider.logo_url }}" alt="{{ provider.name }}" class="provider-avatar">
+                        {% else %}
+                        <div class="provider-avatar-placeholder">{{ provider.name[:1].upper() }}</div>
+                        {% endif %}
+                    {% if provider.nostr_pubkey %}
+                    </a>
+                    {% endif %}
+                    <div class="provider-details">
+                        <h3>{{ provider.nostr_name or provider.name }}</h3>
+                        {% if provider.nostr_nip05 %}
+                        <div class="provider-nip05">{{ provider.nostr_nip05 }}</div>
+                        {% endif %}
+                        <p class="provider-location">{{ provider.state }}{% if provider.state and provider.country %}, {% endif %}{{ provider.country }}</p>
+                    </div>
+                </div>
+                <a href="{{ back_url }}" class="provider-back-link">&laquo; Provider Selection</a>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Shipping Address -->
+        <div class="card checkout-card highlight-card" style="grid-column: 1 / -1; overflow: visible;">
+            <div class="card-header">
+                <h2>Shipping Address</h2>
+            </div>
+            <div class="card-body" style="overflow: visible;">
+                <div class="shipping-form">
+                    <div class="form-row-inline">
+                        <label for="shipping_name">Name <span class="required">*</span></label>
+                        <input type="text" id="shipping_name" name="shipping_name" required
+                               placeholder="Hideo Kodama">
+                    </div>
+
+                    <div class="form-row-inline">
+                        <label for="shipping_address">Address <span class="required">*</span></label>
+                        <div class="input-with-suggestions">
+                            <input type="text" id="shipping_address" name="shipping_address_display" required
+                                   placeholder="Start typing your address..." autocomplete="off">
+                            <div class="location-suggestions" id="addressSuggestions"></div>
+                        </div>
+                        <!-- Hidden fields for structured address data -->
+                        <input type="hidden" id="shipping_street" name="shipping_street">
+                        <input type="hidden" id="shipping_postal_code" name="shipping_postal_code">
+                        <input type="hidden" id="shipping_city" name="shipping_city">
+                        <input type="hidden" id="shipping_country" name="shipping_country">
+                    </div>
+
+                    <div class="form-row-inline">
+                        <label for="customer_email">Email <span class="required">*</span></label>
+                        <div class="input-with-tooltip">
+                            <input type="email" id="customer_email" name="customer_email" required
+                                   placeholder="satoshin@gmx.com">
+                            <span class="tooltip-icon" data-tooltip="No spam! We just pass this to the shipper">?</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment -->
+        <div class="card checkout-card highlight-card">
+            <div class="card-header">
+                <h2>Payment</h2>
+            </div>
+            <div class="card-body">
+                <div class="total-amount">
+                    <span class="amount">{{ "{:,}".format(order.total_price_sats).replace(",", " ") }}</span>
+                    <span class="unit">Sats</span>
+                </div>
+
+                <form action="/api/payment/create" method="POST" id="paymentForm" data-order-uuid="{{ order.order_uuid }}">
+                    <div class="tos-checkbox-container">
+                        <label class="tos-checkbox-label">
+                            <input type="checkbox" id="tosAccepted" name="tos_accepted" required>
+                            <span class="tos-checkbox-text">
+                                I agree to the <a href="/tos" target="_blank">Terms of Service</a>
+                            </span>
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-large" id="payBtn">
+                        <span class="lightning-icon">&#9889;</span>
+                        Pay with Lightning
+                    </button>
+                </form>
+
+                <p class="payment-note">
+                    powered by BTCPayServer
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .checkout-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .checkout-card .card-header {
+        background: #212121;
+    }
+
+    .highlight-card {
+        grid-column: 1 / -1;
+        border-color: #000;
+    }
+
+    /* Order Summary: labels left, values centered */
+    .checkout-card .detail-row {
+        display: grid;
+        grid-template-columns: 100px 1fr;
+        gap: 10px;
+    }
+
+    .checkout-card .detail-row .label {
+        text-align: left;
+    }
+
+    .checkout-card .detail-row .value {
+        text-align: center;
+    }
+
+    /* Provider card layout */
+    .provider-card-body {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100%;
+    }
+
+    .provider-avatar-link {
+        display: block;
+        flex-shrink: 0;
+    }
+
+    .provider-avatar-link:hover .provider-avatar {
+        border-color: #ffaa4c;
+        transform: scale(1.05);
+    }
+
+    .provider-info {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .provider-avatar {
+        width: 55px;
+        height: 55px;
+        border-radius: 50%;
+        border: 2px solid #ff931c;
+        object-fit: cover;
+        transition: all 0.2s ease;
+    }
+
+    .provider-avatar-placeholder {
+        width: 55px;
+        height: 55px;
+        border-radius: 50%;
+        background: #333;
+        border: 2px solid #444;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #666;
+        font-weight: bold;
+        font-size: 1.4rem;
+    }
+
+    .provider-details h3 {
+        margin-bottom: 2px;
+    }
+
+    .provider-nip05 {
+        color: #ff931c;
+        font-size: 0.85rem;
+        margin-bottom: 4px;
+    }
+
+    .provider-location {
+        color: #888;
+        font-size: 0.9rem;
+        margin: 0;
+    }
+
+    .provider-back-link {
+        display: block;
+        margin-top: 12px;
+        color: #888;
+        text-decoration: none;
+        font-size: 0.85rem;
+        transition: color 0.2s;
+        text-align: right;
+    }
+
+    .provider-back-link:hover {
+        color: #ff931c;
+    }
+
+    /* Shipping Form - Horizontal Layout */
+    .shipping-form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .form-row-inline {
+        display: grid;
+        grid-template-columns: 80px 1fr;
+        align-items: start;
+        gap: 16px;
+    }
+
+    .form-row-inline > label {
+        color: #c4c4c4;
+        font-size: 0.9rem;
+        font-weight: 500;
+        padding-top: 16px;
+        text-align: right;
+    }
+
+    .form-row-inline .required {
+        color: #ff931c;
+    }
+
+    /* Input fields styled like provider register page */
+    .form-row-inline input[type="text"],
+    .form-row-inline input[type="email"] {
+        width: 100%;
+        padding: 14px 16px;
+        background: #1a1a1a;
+        border: 2px solid #333;
+        border-radius: 10px;
+        color: #fff;
+        font-size: 1rem;
+        transition: all 0.2s ease;
+        box-sizing: border-box;
+    }
+
+    .form-row-inline input:focus {
+        outline: none;
+        border-color: #ff931c;
+        box-shadow: 0 0 0 3px rgba(255, 147, 28, 0.1);
+    }
+
+    .input-with-suggestions {
+        position: relative;
+        width: 100%;
+    }
+
+    .input-with-suggestions input {
+        width: 100%;
+    }
+
+    .input-with-tooltip {
+        position: relative;
+        width: 100%;
+    }
+
+    .input-with-tooltip input {
+        width: 100%;
+        padding-right: 45px;
+    }
+
+    .tooltip-icon {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 24px;
+        height: 24px;
+        background: #444;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        color: #fff;
+        cursor: help;
+        font-weight: bold;
+    }
+
+    .tooltip-icon:hover::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 100%;
+        right: 0;
+        background: #333;
+        color: #fff;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        font-weight: normal;
+        width: 200px;
+        margin-bottom: 8px;
+        z-index: 10;
+        line-height: 1.4;
+        border: 1px solid #444;
+    }
+
+    /* Location Autocomplete */
+    .location-suggestions {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: #1a1a1a;
+        border: 2px solid #ff931c;
+        border-top: none;
+        border-radius: 0 0 10px 10px;
+        max-height: 250px;
+        overflow-y: auto;
+        z-index: 100;
+        display: none;
+    }
+
+    .location-suggestions.show {
+        display: block;
+    }
+
+    .location-suggestion {
+        padding: 14px 16px;
+        cursor: pointer;
+        border-bottom: 1px solid #333;
+        color: #c4c4c4;
+        font-size: 0.9rem;
+        transition: background 0.2s;
+    }
+
+    .location-suggestion:last-child {
+        border-bottom: none;
+    }
+
+    .location-suggestion:hover {
+        background: #252525;
+        color: #fff;
+    }
+
+    .location-searching {
+        padding: 14px 16px;
+        color: #888;
+        font-style: italic;
+        text-align: center;
+    }
+
+    /* Payment Section */
+    .total-amount {
+        text-align: center;
+        padding: 16px 0 32px 0;
+    }
+
+    .total-amount .amount {
+        font-size: 3rem;
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+
+    .total-amount .unit {
+        font-size: 1.5rem;
+        color: var(--text-muted);
+        margin-left: 8px;
+    }
+
+    #paymentForm {
+        margin-bottom: 16px;
+    }
+
+    #paymentForm .btn {
+        width: 100%;
+        font-size: 1.1rem;
+        padding: 16px 32px;
+    }
+
+    /* ToS Checkbox */
+    .tos-checkbox-container {
+        margin-bottom: 20px;
+        padding: 12px 16px;
+        background: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 10px;
+    }
+
+    .tos-checkbox-label {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        cursor: pointer;
+        color: #ccc;
+        font-size: 0.95rem;
+    }
+
+    .tos-checkbox-label input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        accent-color: #ff931c;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .tos-checkbox-text a {
+        color: #ff931c;
+        text-decoration: none;
+    }
+
+    .tos-checkbox-text a:hover {
+        text-decoration: underline;
+    }
+
+    .payment-note {
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+    }
+
+    @media (max-width: 768px) {
+        .checkout-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .form-row-inline {
+            grid-template-columns: 1fr;
+            gap: 6px;
+        }
+
+        .form-row-inline > label {
+            text-align: left;
+            padding-top: 0;
+        }
+    }
+</style>
+
+<script>
+// Address autocomplete using Nominatim
+let searchTimeout;
+const addressInput = document.getElementById('shipping_address');
+const suggestions = document.getElementById('addressSuggestions');
+
+addressInput.addEventListener('input', function() {
+    clearTimeout(searchTimeout);
+    const query = this.value.trim();
+
+    if (query.length < 3) {
+        suggestions.classList.remove('show');
+        return;
+    }
+
+    suggestions.innerHTML = '<div class="location-searching">Searching...</div>';
+    suggestions.classList.add('show');
+
+    searchTimeout = setTimeout(async () => {
+        try {
+            const url = `/api/geocode?q=${encodeURIComponent(query)}`;
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const results = await response.json();
+
+            if (results.length > 0) {
+                suggestions.innerHTML = results.map(r => {
+                    const addr = r.address || {};
+                    // Build street from components
+                    let street = '';
+                    if (addr.road) {
+                        street = addr.road;
+                        if (addr.house_number) {
+                            street += ' ' + addr.house_number;
+                        }
+                    }
+                    const postalCode = addr.postcode || '';
+                    const city = addr.city || addr.town || addr.village || addr.municipality || '';
+                    const country = addr.country || '';
+
+                    return `
+                        <div class="location-suggestion"
+                             data-display="${r.display_name}"
+                             data-street="${street}"
+                             data-postal="${postalCode}"
+                             data-city="${city}"
+                             data-country="${country}">
+                            ${r.display_name}
+                        </div>
+                    `;
+                }).join('');
+                suggestions.classList.add('show');
+            } else {
+                suggestions.innerHTML = '<div class="location-searching">No results found</div>';
+            }
+        } catch (e) {
+            console.error('Geocoding error:', e);
+            suggestions.innerHTML = '<div class="location-searching">Search failed</div>';
+        }
+    }, 400);
+});
+
+suggestions.addEventListener('click', function(e) {
+    const suggestion = e.target.closest('.location-suggestion');
+    if (suggestion) {
+        addressInput.value = suggestion.dataset.display;
+        document.getElementById('shipping_street').value = suggestion.dataset.street;
+        document.getElementById('shipping_postal_code').value = suggestion.dataset.postal;
+        document.getElementById('shipping_city').value = suggestion.dataset.city;
+        document.getElementById('shipping_country').value = suggestion.dataset.country;
+        suggestions.classList.remove('show');
+
+        console.log('Address selected:', {
+            street: suggestion.dataset.street,
+            postal: suggestion.dataset.postal,
+            city: suggestion.dataset.city,
+            country: suggestion.dataset.country
+        });
+    }
+});
+
+document.addEventListener('click', function(e) {
+    if (!addressInput.contains(e.target) && !suggestions.contains(e.target)) {
+        suggestions.classList.remove('show');
+    }
+});
+
+// Payment form submission
+document.getElementById('paymentForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const btn = document.getElementById('payBtn');
+    const orderUuid = this.dataset.orderUuid;
+
+    // Collect shipping data
+    const shippingName = document.getElementById('shipping_name').value.trim();
+    const shippingStreet = document.getElementById('shipping_street').value;
+    const shippingPostalCode = document.getElementById('shipping_postal_code').value;
+    const shippingCity = document.getElementById('shipping_city').value;
+    const shippingCountry = document.getElementById('shipping_country').value;
+    const customerEmail = document.getElementById('customer_email').value.trim();
+
+    // Validate required fields
+    if (!shippingName) {
+        alert('Please enter your name.');
+        return;
+    }
+
+    if (!shippingStreet || !shippingCity) {
+        alert('Please select an address from the suggestions dropdown.');
+        document.getElementById('shipping_address').focus();
+        return;
+    }
+
+    if (!customerEmail) {
+        alert('Please enter your email address.');
+        return;
+    }
+
+    // Basic email validation
+    if (!customerEmail.includes('@')) {
+        alert('Please enter a valid email address.');
+        return;
+    }
+
+    // ToS checkbox validation
+    const tosCheckbox = document.getElementById('tosAccepted');
+    if (!tosCheckbox.checked) {
+        alert('Please accept the Terms of Service to continue.');
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loading-spinner-small"></span> Creating Invoice...';
+
+    fetch('/api/payment/create', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            order_uuid: orderUuid,
+            shipping_name: shippingName,
+            shipping_street: shippingStreet,
+            shipping_postal_code: shippingPostalCode,
+            shipping_city: shippingCity,
+            shipping_country: shippingCountry,
+            customer_email: customerEmail
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.checkout_url) {
+            window.location.href = data.checkout_url;
+        } else {
+            btn.disabled = false;
+            btn.innerHTML = '<span class="lightning-icon">&#9889;</span> Pay with Lightning';
+            alert(data.detail || data.error || 'Error creating invoice');
+        }
+    })
+    .catch(err => {
+        btn.disabled = false;
+        btn.innerHTML = '<span class="lightning-icon">&#9889;</span> Pay with Lightning';
+        alert('Network error. Please try again.');
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,199 @@
+<script>
+// ============================================
+// Unified Sidebar JavaScript
+// ============================================
+
+// Responsive behavior
+function isDesktop() {
+    return window.innerWidth >= 1025;
+}
+
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    if (isDesktop()) {
+        sidebar.classList.toggle('minimized');
+        document.body.classList.toggle('sidebar-minimized');
+        localStorage.setItem('sidebar_minimized', sidebar.classList.contains('minimized'));
+        updateToggleArrow();
+    } else {
+        if (sidebar.classList.contains('open')) {
+            closeSidebar();
+        } else {
+            openSidebar();
+        }
+    }
+}
+
+function updateToggleArrow() {
+    const sidebar = document.getElementById('sidebar');
+    const arrow = document.querySelector('.toggle-arrow');
+    if (arrow) {
+        arrow.innerHTML = sidebar.classList.contains('minimized') ? '&raquo;' : '&laquo;';
+    }
+}
+
+function openSidebar() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sidebarOverlay').classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('active');
+    document.body.style.overflow = '';
+}
+
+function initSidebar() {
+    if (isDesktop()) {
+        const minimized = localStorage.getItem('sidebar_minimized') === 'true';
+        if (minimized) {
+            document.getElementById('sidebar').classList.add('minimized');
+            document.body.classList.add('sidebar-minimized');
+        }
+        updateToggleArrow();
+    }
+}
+
+// Close sidebar with Escape key (mobile only)
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && !isDesktop()) {
+        closeSidebar();
+    }
+});
+
+// Check provider login status
+function checkProviderLogin() {
+    const token = localStorage.getItem('pod21_token');
+    const providerData = localStorage.getItem('pod21_provider');
+
+    if (token && providerData) {
+        try {
+            const provider = JSON.parse(providerData);
+
+            document.querySelectorAll('.provider-only').forEach(el => el.style.display = 'block');
+            document.querySelectorAll('.provider-guest-only').forEach(el => el.style.display = 'none');
+            // Also hide user sign-in when provider is logged in
+            document.querySelectorAll('.user-guest-only').forEach(el => el.style.display = 'none');
+
+            const nameEl = document.getElementById('providerName');
+            const avatarEl = document.getElementById('providerAvatar');
+            const statusEl = document.getElementById('providerStatus');
+
+            if (nameEl && provider.name) nameEl.textContent = provider.name;
+            if (avatarEl) {
+                if (provider.picture) {
+                    avatarEl.innerHTML = `<img src="${provider.picture}" alt="${provider.name}">`;
+                    avatarEl.classList.add('has-image');
+                } else {
+                    avatarEl.textContent = (provider.name || 'P')[0].toUpperCase();
+                }
+            }
+            if (statusEl && provider.status) {
+                statusEl.textContent = provider.status;
+                statusEl.className = 'sidebar-profile-status status-' + provider.status;
+            }
+
+            // Add pubkey to all provider links
+            if (provider.pubkey) {
+                document.querySelectorAll('a[href^="/provider/"]').forEach(link => {
+                    const href = link.getAttribute('href');
+                    if (!href.includes('pubkey=') && !href.includes('/login') && !href.includes('/register')) {
+                        const separator = href.includes('?') ? '&' : '?';
+                        link.setAttribute('href', href + separator + 'pubkey=' + provider.pubkey);
+                    }
+                });
+            }
+        } catch (e) {
+            console.error('Error parsing provider data:', e);
+        }
+    }
+}
+
+function logoutProvider() {
+    localStorage.removeItem('pod21_token');
+    localStorage.removeItem('pod21_provider');
+    window.location.href = '/';
+}
+
+// Check user login status
+function checkUserLogin() {
+    const userToken = document.cookie.split('; ').find(row => row.startsWith('user_token='));
+    const userData = localStorage.getItem('pod21_user');
+
+    if (userToken && userData) {
+        try {
+            const user = JSON.parse(userData);
+
+            document.querySelectorAll('.user-only').forEach(el => el.style.display = 'block');
+            document.querySelectorAll('.user-guest-only').forEach(el => el.style.display = 'none');
+
+            const nameEl = document.getElementById('userName');
+            const avatarEl = document.getElementById('userAvatar');
+            const nip05El = document.getElementById('userNip05');
+
+            if (nameEl && user.name) nameEl.textContent = user.name;
+            if (avatarEl) {
+                if (user.picture) {
+                    avatarEl.innerHTML = `<img src="${user.picture}" alt="${user.name || 'User'}">`;
+                    avatarEl.classList.add('has-image');
+                } else {
+                    avatarEl.textContent = (user.name || 'U')[0].toUpperCase();
+                }
+            }
+            if (nip05El && user.nip05) nip05El.textContent = user.nip05;
+        } catch (e) {
+            console.error('Error parsing user data:', e);
+        }
+    }
+}
+
+function logoutUser() {
+    document.cookie = 'user_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    localStorage.removeItem('pod21_user');
+    window.location.href = '/';
+}
+
+// Check admin login status
+function checkAdminLogin() {
+    const adminToken = document.cookie.split('; ').find(row => row.startsWith('admin_token='));
+    const adminLocalStorage = localStorage.getItem('admin_token');
+    if (adminToken || adminLocalStorage) {
+        document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'block');
+    }
+}
+
+// Highlight active sidebar link
+function highlightActiveSidebarLink() {
+    const currentPath = window.location.pathname;
+    document.querySelectorAll('.sidebar-link').forEach(link => {
+        link.classList.remove('active');
+        const href = link.getAttribute('href');
+        if (href === currentPath || (currentPath.startsWith(href) && href !== '/')) {
+            link.classList.add('active');
+        }
+    });
+    if (currentPath === '/') {
+        const homeLink = document.querySelector('.sidebar-link[href="/"]');
+        if (homeLink) homeLink.classList.add('active');
+    }
+}
+
+// Initialize sidebar on DOMContentLoaded
+function initializeSidebar() {
+    initSidebar();
+    checkProviderLogin();
+    checkUserLogin();
+    checkAdminLogin();
+    highlightActiveSidebarLink();
+}
+
+// Auto-initialize if DOM is already loaded, otherwise wait
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeSidebar);
+} else {
+    initializeSidebar();
+}
+</script>

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}My Orders{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Orders</h1>
+        <a href="/provider/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-bar">
+        <a href="/provider/orders"
+           class="filter-btn {% if not status_filter %}active{% endif %}">
+            All
+        </a>
+        <a href="/provider/orders?status=new"
+           class="filter-btn {% if status_filter == 'new' %}active{% endif %}">
+            New
+        </a>
+        <a href="/provider/orders?status=assigned"
+           class="filter-btn {% if status_filter == 'assigned' %}active{% endif %}">
+            Assigned
+        </a>
+        <a href="/provider/orders?status=printing"
+           class="filter-btn {% if status_filter == 'printing' %}active{% endif %}">
+            Printing
+        </a>
+        <a href="/provider/orders?status=shipped"
+           class="filter-btn {% if status_filter == 'shipped' %}active{% endif %}">
+            Shipped
+        </a>
+        <a href="/provider/orders?status=delivered"
+           class="filter-btn {% if status_filter == 'delivered' %}active{% endif %}">
+            Delivered
+        </a>
+    </div>
+
+    {% if orders %}
+    <div class="orders-list">
+        {% for order in orders %}
+        <div class="order-card">
+            <div class="order-header">
+                <div class="order-id">
+                    <a href="/provider/orders/{{ order.order_uuid }}">
+                        #{{ order.order_uuid[:8] }}
+                    </a>
+                </div>
+                <span class="status-badge status-{{ order.order_status.value }}">
+                    {{ order.order_status.value }}
+                </span>
+            </div>
+
+            <div class="order-body">
+                <div class="order-info">
+                    <p class="order-filename">{{ order.original_filename or order.filename }}</p>
+                    <p class="order-details">
+                        {{ order.material_type }} &bull; {{ order.quality }} &bull; {{ order.color or 'Default' }}
+                    </p>
+                    {% if order.print_time %}
+                    <p class="order-time">Est. print time: {{ order.print_time }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="order-amount">
+                    <span class="amount-label">Your payout</span>
+                    <span class="amount-value">{{ "{:,}".format(order.provider_payout_sats).replace(",", " ") }} Sats</span>
+                </div>
+            </div>
+
+            <div class="order-footer">
+                <span class="order-date">{{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else '' }}</span>
+
+                <div class="order-actions">
+                    {% if order.payment_status.value == 'paid' %}
+                    <span class="payment-badge paid">Paid</span>
+                    {% else %}
+                    <span class="payment-badge pending">{{ order.payment_status.value }}</span>
+                    {% endif %}
+
+                    {% if order.file_path or order.result_id %}
+                    <a href="/provider/orders/{{ order.order_uuid }}/download?pubkey={{ provider.nostr_pubkey }}"
+                       class="btn btn-small btn-secondary" title="Download 3MF">
+                        &#8681; 3MF
+                    </a>
+                    {% endif %}
+
+                    {% if order.order_status.value == 'assigned' %}
+                    <button type="button" class="btn btn-small btn-success"
+                            onclick="acceptOrder('{{ order.order_uuid }}')">
+                        Accept
+                    </button>
+                    <button type="button" class="btn btn-small btn-danger"
+                            onclick="rejectOrder('{{ order.order_uuid }}')">
+                        Reject
+                    </button>
+                    {% endif %}
+
+                    <a href="/provider/orders/{{ order.order_uuid }}"
+                       class="btn btn-small">
+                        View Details
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <h3>No orders found</h3>
+        {% if status_filter %}
+        <p>No orders with status "{{ status_filter }}"</p>
+        <a href="/provider/orders" class="btn btn-secondary">View All Orders</a>
+        {% else %}
+        <p>You haven't received any orders yet.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function getAuthHeaders() {
+    const token = localStorage.getItem('pod21_token');
+    return {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : ''
+    };
+}
+
+async function acceptOrder(orderUuid) {
+    if (!confirm('Accept this order and start printing?')) return;
+
+    try {
+        const response = await fetch(`/api/provider/orders/${orderUuid}/accept`, {
+            method: 'POST',
+            headers: getAuthHeaders()
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message || 'Failed to accept order');
+        }
+    } catch (error) {
+        alert('Network error: ' + error.message);
+    }
+}
+
+async function rejectOrder(orderUuid) {
+    if (!confirm('Reject this order? It will be unassigned and returned to the queue.')) return;
+
+    try {
+        const response = await fetch(`/api/provider/orders/${orderUuid}/reject`, {
+            method: 'POST',
+            headers: getAuthHeaders()
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message || 'Failed to reject order');
+        }
+    } catch (error) {
+        alert('Network error: ' + error.message);
+    }
+}
+</script>
+{% endblock %}

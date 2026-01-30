@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Orders{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Orders</h1>
+        <a href="/admin/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label>Status:</label>
+            <a href="/admin/orders{% if payment_filter %}?payment={{ payment_filter }}{% endif %}"
+               class="filter-btn {{ 'active' if not status_filter else '' }}">All</a>
+            <a href="/admin/orders?status=new{% if payment_filter %}&payment={{ payment_filter }}{% endif %}"
+               class="filter-btn {{ 'active' if status_filter == 'new' else '' }}">New</a>
+            <a href="/admin/orders?status=assigned{% if payment_filter %}&payment={{ payment_filter }}{% endif %}"
+               class="filter-btn {{ 'active' if status_filter == 'assigned' else '' }}">Assigned</a>
+            <a href="/admin/orders?status=printing{% if payment_filter %}&payment={{ payment_filter }}{% endif %}"
+               class="filter-btn {{ 'active' if status_filter == 'printing' else '' }}">Printing</a>
+            <a href="/admin/orders?status=shipped{% if payment_filter %}&payment={{ payment_filter }}{% endif %}"
+               class="filter-btn {{ 'active' if status_filter == 'shipped' else '' }}">Shipped</a>
+        </div>
+        <div class="filter-group">
+            <label>Payment:</label>
+            <a href="/admin/orders{% if status_filter %}?status={{ status_filter }}{% endif %}"
+               class="filter-btn {{ 'active' if not payment_filter else '' }}">All</a>
+            <a href="/admin/orders?payment=pending{% if status_filter %}&status={{ status_filter }}{% endif %}"
+               class="filter-btn {{ 'active' if payment_filter == 'pending' else '' }}">Pending</a>
+            <a href="/admin/orders?payment=paid{% if status_filter %}&status={{ status_filter }}{% endif %}"
+               class="filter-btn {{ 'active' if payment_filter == 'paid' else '' }}">Paid</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            {% if orders %}
+            <table class="orders-table">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>File</th>
+                        <th>Provider</th>
+                        <th>Amount</th>
+                        <th>Payment</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td>
+                            <a href="/admin/orders/{{ order.order_uuid }}">
+                                #{{ order.order_uuid[:8] }}
+                            </a>
+                        </td>
+                        <td>{{ order.original_filename or order.filename }}</td>
+                        <td>
+                            {% if order.provider_id %}
+                            Provider #{{ order.provider_id }}
+                            {% else %}
+                            <span class="text-muted">Unassigned</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ "{:,}".format(order.total_price_sats).replace(",", " ") }} Sats</td>
+                        <td>
+                            <span class="payment-badge {{ order.payment_status.value }}">
+                                {{ order.payment_status.value }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ order.order_status.value }}">
+                                {{ order.order_status.value }}
+                            </span>
+                        </td>
+                        <td class="text-muted">{{ order.created_at.strftime('%Y-%m-%d') if order.created_at else '' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <p>No orders found</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        margin-bottom: 24px;
+    }
+
+    .filter-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .filter-group label {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        margin: 0;
+    }
+
+    .filter-btn {
+        padding: 6px 12px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-size: 0.85rem;
+        transition: all var(--transition);
+    }
+
+    .filter-btn:hover {
+        background: var(--accent-subtle);
+    }
+
+    .filter-btn.active {
+        background: var(--text-primary);
+        color: var(--bg-primary);
+        border-color: var(--text-primary);
+    }
+</style>
+{% endblock %}

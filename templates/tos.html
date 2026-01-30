@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+
+{% block title %}Terms of Service{% endblock %}
+{% block description %}Terms of Service for Pod21, the decentralized 3D printing marketplace. Read our policies on usage, payments, liability, and data processing.{% endblock %}
+
+{% block content %}
+<div class="tos-container">
+    <div class="tos-header">
+        <h1>Terms of Service</h1>
+        <p class="tos-updated">Last updated: January 2026</p>
+    </div>
+
+    <div class="tos-content">
+        <!-- 1. Acceptance -->
+        <section class="tos-section">
+            <h2>1. Acceptance of Terms</h2>
+            <p>By using Pod21, you agree to these Terms. If you don't agree, please don't use the platform.</p>
+            <p>You must be at least 18 years old (or the age of majority in your jurisdiction) to use Pod21.</p>
+        </section>
+
+        <!-- 2. Service Description -->
+        <section class="tos-section">
+            <h2>2. What Pod21 Does</h2>
+            <p>Pod21 connects people who need 3D prints ("Customers") with independent 3D printing providers ("Providers"). We help with:</p>
+            <ul>
+                <li>Uploading and analyzing 3D model files</li>
+                <li>Automated slicing and print time estimation</li>
+                <li>Finding and connecting with Providers</li>
+                <li>Processing payments via Bitcoin Lightning</li>
+                <li>Order tracking and communication via Nostr</li>
+            </ul>
+        </section>
+
+        <!-- 3. Beta Software -->
+        <section class="tos-section">
+            <h2>3. Beta Notice</h2>
+            <p>Pod21 is currently in <strong>beta</strong>. Things might break, change, or disappear. Use at your own risk. We're building in public and appreciate your patience.</p>
+        </section>
+
+        <!-- 4. User Responsibilities -->
+        <section class="tos-section">
+            <h2>4. Your Responsibilities</h2>
+            <h3>For Customers:</h3>
+            <ul>
+                <li>You're responsible for making sure your files and requested prints are legal in your jurisdiction</li>
+                <li>Provide accurate shipping information</li>
+                <li>Don't upload files containing malware or malicious code</li>
+                <li>Verify that the intended use of printed objects is legal where you live</li>
+            </ul>
+            <h3>For Providers:</h3>
+            <ul>
+                <li>You're responsible for ensuring prints comply with laws in your jurisdiction and the recipient's</li>
+                <li>You can refuse any order at your discretion</li>
+                <li>Fulfill accepted orders in a timely manner</li>
+                <li>Provide accurate tracking information when shipping</li>
+                <li>You're responsible for print quality and materials used</li>
+            </ul>
+        </section>
+
+        <!-- 5. Prohibited Content -->
+        <section class="tos-section">
+            <h2>5. Prohibited Content</h2>
+            <p>Don't upload, request, or produce:</p>
+            <ul>
+                <li>Objects that are illegal to manufacture, possess, or distribute in the applicable jurisdiction</li>
+                <li>Content that infringes on intellectual property rights</li>
+                <li>Files designed to harm systems or people</li>
+                <li>Anything that violates local, national, or international law</li>
+            </ul>
+            <p>Providers can refuse any order. We may remove content or suspend access for violations.</p>
+        </section>
+
+        <!-- 6. Payments & Fees -->
+        <section class="tos-section">
+            <h2>6. Payments and Fees</h2>
+            <p>All payments go through Bitcoin Lightning via BTCPay Server.</p>
+            <ul>
+                <li><strong>Platform Fee:</strong> Pod21 takes a 5% fee on all transactions</li>
+                <li><strong>Provider Payout:</strong> Providers receive 95% after successful delivery</li>
+                <li><strong>Payment Finality:</strong> Bitcoin transactions are irreversible by design</li>
+                <li><strong>Prices:</strong> All prices are displayed in sats</li>
+            </ul>
+        </section>
+
+        <!-- 7. Refund Policy -->
+        <section class="tos-section">
+            <h2>7. Refunds</h2>
+            <p>Because of how Bitcoin works and custom manufacturing:</p>
+            <ul>
+                <li>If no Provider accepts your order, you get a refund minus network transaction fees</li>
+                <li>Once a Provider starts printing, refunds are at their discretion</li>
+                <li>Disputes between Customers and Providers should be resolved directly</li>
+                <li>We may help mediate but aren't obligated to issue refunds for completed orders</li>
+            </ul>
+        </section>
+
+        <!-- 8. Data Processing -->
+        <section class="tos-section">
+            <h2>8. Data and Privacy</h2>
+            <p>By using Pod21, you consent to:</p>
+            <ul>
+                <li><strong>3D Files:</strong> Files are processed for slicing and analysis. Stored temporarily for order fulfillment</li>
+                <li><strong>Shipping Data:</strong> Encrypted at rest, shared only with your Provider</li>
+                <li><strong>Nostr Identity:</strong> Your npub is used for auth and communication. Public keys are public by design</li>
+                <li><strong>Messages:</strong> Order notifications sent via encrypted Nostr DMs</li>
+            </ul>
+            <p>We encrypt sensitive data. Information shared with Providers is necessary for fulfillment.</p>
+        </section>
+
+        <!-- 9. Intellectual Property -->
+        <section class="tos-section">
+            <h2>9. Intellectual Property</h2>
+            <ul>
+                <li>You keep all rights to files you upload</li>
+                <li>You grant Pod21 a limited license to process files for service delivery only</li>
+                <li>You confirm you have the right to print files you upload</li>
+                <li>We don't verify IP rights - that's on you</li>
+            </ul>
+        </section>
+
+        <!-- 10. Limitation of Liability -->
+        <section class="tos-section">
+            <h2>10. Liability</h2>
+            <p>To the maximum extent permitted by law:</p>
+            <ul>
+                <li>Pod21 is a marketplace - we're not a party to transactions between Customers and Providers</li>
+                <li>We're not liable for quality, safety, or legality of printed items</li>
+                <li>We're not liable for damages from using the platform</li>
+                <li>We're not liable for Provider actions, delays, or delivery failures</li>
+                <li>We're not liable for loss of funds due to user error or technical issues</li>
+                <li>Total liability shall not exceed platform fees on the relevant transaction</li>
+            </ul>
+        </section>
+
+        <!-- 11. Account Termination -->
+        <section class="tos-section">
+            <h2>11. Termination</h2>
+            <p>We may suspend or terminate access if you:</p>
+            <ul>
+                <li>Violate these Terms</li>
+                <li>Engage in fraud</li>
+                <li>Abuse the platform or other users</li>
+                <li>Try to circumvent platform fees</li>
+            </ul>
+            <p>You can stop using Pod21 anytime. There are no accounts to delete - your Nostr identity remains yours.</p>
+        </section>
+
+        <!-- 12. Decentralized Nature & Jurisdiction -->
+        <section class="tos-section">
+            <h2>12. Decentralization and Law</h2>
+            <p>Pod21 operates as a decentralized network. There's no single jurisdiction governing the platform.</p>
+            <ul>
+                <li>Users and Providers are subject to laws in their own jurisdictions</li>
+                <li>It's your job to comply with local laws about 3D printing, Bitcoin, and commerce</li>
+                <li>Disputes should follow laws applicable to the parties involved</li>
+            </ul>
+        </section>
+
+        <!-- 13. Changes to Terms -->
+        <section class="tos-section">
+            <h2>13. Changes</h2>
+            <p>We may update these Terms anytime. Continued use after changes means you accept the new terms. Check back occasionally.</p>
+        </section>
+
+        <!-- 14. Contact -->
+        <section class="tos-section">
+            <h2>14. Contact</h2>
+            <p>Questions about these Terms? Reach us via:</p>
+            <ul>
+                <li>Nostr: <a href="https://njump.me/npub1l5pxvjzhw77h86tu0sml2gxg8jpwxch7fsj6d05n7vuqpq75v34syk4q0n" target="_blank" rel="noopener">Pod21 on Nostr</a></li>
+                <li>GitHub: <a href="https://github.com/gobrrrme" target="_blank" rel="noopener">github.com/gobrrrme</a></li>
+            </ul>
+        </section>
+    </div>
+</div>
+
+<style>
+.tos-container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 20px;
+}
+
+.tos-header {
+    text-align: center;
+    margin-bottom: 40px;
+    padding-bottom: 30px;
+    border-bottom: 2px solid #333;
+}
+
+.tos-header h1 {
+    font-size: 2.5rem;
+    color: #fff;
+    margin-bottom: 10px;
+}
+
+.tos-updated {
+    color: #888;
+    font-size: 0.95rem;
+}
+
+.tos-content {
+    background: #1a1a1a;
+    border: 2px solid #000;
+    border-radius: 16px;
+    padding: 40px;
+    box-shadow: 4px 4px 0 #000;
+}
+
+.tos-section {
+    margin-bottom: 35px;
+    padding-bottom: 35px;
+    border-bottom: 1px solid #333;
+}
+
+.tos-section:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.tos-section h2 {
+    color: #ff931c;
+    font-size: 1.4rem;
+    margin-bottom: 15px;
+}
+
+.tos-section h3 {
+    color: #fff;
+    font-size: 1.1rem;
+    margin: 20px 0 10px 0;
+}
+
+.tos-section p {
+    color: #ccc;
+    line-height: 1.7;
+    margin-bottom: 15px;
+}
+
+.tos-section ul {
+    color: #ccc;
+    line-height: 1.8;
+    margin-left: 20px;
+    margin-bottom: 15px;
+}
+
+.tos-section li {
+    margin-bottom: 8px;
+}
+
+.tos-section strong {
+    color: #fff;
+}
+
+.tos-section a {
+    color: #ff931c;
+    text-decoration: none;
+}
+
+.tos-section a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+    .tos-container {
+        padding: 20px 15px;
+    }
+
+    .tos-header h1 {
+        font-size: 1.8rem;
+    }
+
+    .tos-content {
+        padding: 25px 20px;
+        box-shadow: 3px 3px 0 #000;
+    }
+
+    .tos-section h2 {
+        font-size: 1.2rem;
+    }
+}
+</style>
+{% endblock %}

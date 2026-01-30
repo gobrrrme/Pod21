@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slice Result - Pod21</title>
+
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Your 3D model has been sliced. Review print settings, material usage, and cost breakdown before ordering.">
+    <meta name="robots" content="noindex, nofollow">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Slice Result - Pod21">
+    <meta property="og:description" content="Your 3D model has been sliced. Review settings and order your print.">
+    <meta property="og:image" content="https://pod21.com/static/images/og-image.png">
+
+    <!-- Theme -->
+    <meta name="theme-color" content="#1a1a1a">
+
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="icon" type="image/png" href="/static/images/favicon-96x96.png" sizes="96x96">
+    <link rel="icon" type="image/svg+xml" href="/static/images/favicon.svg">
+    <link rel="shortcut icon" href="/static/images/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/images/apple-touch-icon.png">
+    <link rel="manifest" href="/static/images/site.webmanifest">
+    <style>
+        /* Gcode Preview Card - matches .card styling */
+        .preview-card {
+            background: #212121;
+            border: 4px solid #000;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 8px 8px 0px 0px rgba(0, 0, 0, 1);
+            margin-bottom: 25px;
+        }
+
+        .preview-card .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            margin: -25px -25px 20px -25px;
+            background: #1a1a1a;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 2px solid #333;
+        }
+
+        .preview-card .card-header h2 {
+            color: #fff;
+            font-size: 1.2rem;
+            margin: 0;
+        }
+
+        #gcodeCanvas {
+            width: 100%;
+            height: 400px;
+            background: #1a1a1a;
+            border-radius: 12px;
+            border: 2px solid #333;
+            display: block;
+        }
+
+        .preview-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .preview-controls label {
+            color: #888;
+            font-size: 0.85rem;
+        }
+
+        .layer-slider {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .layer-slider input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .layer-slider input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #ff931c;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid #000;
+        }
+
+        .layer-info {
+            color: #ff931c;
+            font-weight: bold;
+            min-width: 100px;
+        }
+
+        .preview-loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 400px;
+            color: #888;
+        }
+
+        .preview-loading .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #333;
+            border-top-color: #ff931c;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .preview-error {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 400px;
+            color: #e74c3c;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .preview-btn {
+            padding: 8px 16px;
+            background: #333;
+            color: #fff;
+            border: 2px solid #444;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .preview-btn:hover {
+            background: #444;
+            border-color: #ff931c;
+        }
+
+        .preview-btn.active {
+            background: #ff931c;
+            color: #000;
+            border-color: #ff931c;
+        }
+
+        /* Action Buttons Row */
+        .action-buttons-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .download-3mf-btn {
+            display: inline-block;
+            background: #444;
+            color: #fff;
+            border: 4px solid #000;
+            padding: 14px 40px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 42px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 1);
+            text-decoration: none;
+        }
+
+        .download-3mf-btn:hover {
+            background: #555;
+            transform: translate(-2px, -2px);
+            box-shadow: 8px 8px 0px 0px rgba(0, 0, 0, 1);
+        }
+
+        /* Override price-card header to match other cards */
+        .price-card .card-header {
+            background: #1a1a1a;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 2px solid #333;
+        }
+
+        .price-card .card-header h2,
+        .price-card .card-title {
+            color: #fff;
+        }
+    </style>
+</head>
+<body onload="if(window.initGcodeViewer)window.initGcodeViewer();">
+<ul class="background">
+   <li></li><li></li><li></li><li></li><li></li>
+   <li></li><li></li><li></li><li></li><li></li>
+</ul>
+
+{% include "includes/sidebar.html" %}
+
+<!-- Mobile Nav -->
+<nav class="nav mobile-nav">
+    <div class="nav-container">
+        <button class="hamburger" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <a href="/" class="nav-logo">
+            <img src="/static/images/POD21.svg" alt="POD21" class="nav-logo-img">
+        </a>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="header">
+        <div class="success-badge">SLICING SUCCESSFUL</div>
+        <h1>Slice Result</h1>
+        <p class="subtitle">File "{{ original_filename }}" sliced and priced</p>
+    </div>
+
+    <!-- Gcode Preview Card -->
+    <div class="preview-card">
+        <div class="card-header">
+            <h2 class="card-title">Gcode Preview</h2>
+            <div>
+                <button class="preview-btn" id="btnTravel" title="Toggle travel moves">Travel</button>
+                <button class="preview-btn" id="btnAnimate" title="Animate print">Play</button>
+            </div>
+        </div>
+        <div id="previewContainer">
+            <div class="preview-loading" id="previewLoading">
+                <div class="spinner"></div>
+                <span>Rendering Gcode, this may take a while...</span>
+            </div>
+            <canvas id="gcodeCanvas" style="display: none;"></canvas>
+        </div>
+        <div class="preview-controls" id="previewControls" style="display: none;">
+            <label>Layers:</label>
+            <div class="layer-slider">
+                <input type="range" id="layerSlider" min="0" max="100" value="100">
+            </div>
+            <span class="layer-info" id="layerInfo">All layers</span>
+        </div>
+    </div>
+
+    <div class="cards-row">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Print Settings</h2>
+            </div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Filament Type</span>
+                    <span class="info-value">
+                        <span class="filament-badge">{{filament_type}}</span>
+                    </span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Quality Profile</span>
+                    <span class="info-value">{{quality}}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Max Z Height</span>
+                    <span class="info-value">{{max_z}} mm</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Material Usage</h2>
+            </div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Filament Used</span>
+                    <span class="info-value">{{filament['used_m']}} m</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Material Weight</span>
+                    <span class="info-value">{{filament['used_g']}} g</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Filament Density</span>
+                    <span class="info-value">
+                        {% if filament_density %}
+                            {{filament_density}} g/cm³
+                        {% else %}
+                            <span class="text-muted">N/A</span>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Time Analysis</h2>
+            </div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Model Print Time</span>
+                    <span class="info-value">{{model_time}} <span class="highlight">({{model_time_in_min}} min)</span></span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Total Time</span>
+                    <span class="info-value">{{total_time}} <span class="highlight">({{total_time_in_min}} min)</span></span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">First Layer Time</span>
+                    <span class="info-value">{{first_layer_time}} <span class="highlight">({{first_layer_time_in_min}} min)</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card price-card">
+        <div class="card-header">
+            <h2 class="card-title">Cost Breakdown &amp; Order</h2>
+        </div>
+        <div class="price-breakdown">
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Material</span>
+                    <span class="info-value">40%</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Electricity</span>
+                    <span class="info-value">15%</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Maintenance</span>
+                    <span class="info-value">20%</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Printer Usage</span>
+                    <span class="info-value">25%</span>
+                </div>
+            </div>
+
+            <!-- Trennlinie nach Printer Usage -->
+            <hr class="price-separator">
+
+            <div class="price-action-row">
+                <div class="color-selector">
+                    <label for="colorSelect">Choose Filament Color:</label>
+                    <select id="colorSelect" name="color">
+                        <option value="black">Black</option>
+                        <option value="orange">Orange</option>
+                        <option value="white">White</option>
+                    </select>
+                </div>
+
+                <div class="price-button-group">
+                    <div class="total-price-right">
+                        {{total_cost}}&euro;
+                    </div>
+
+                    <div class="action-buttons-row">
+                        <a href="/download-3mf/{{ result_id }}" class="download-3mf-btn" download>
+                            Download 3MF
+                        </a>
+
+                        <form action="/add-to-cart" method="POST" class="inline-form" id="printForm">
+                            <input type="hidden" name="color" id="hiddenColor" value="black">
+                            <input type="hidden" name="total_price" value="{{ total_cost }}">
+                            <input type="hidden" name="filename" value="{{ original_filename }}">
+                            <input type="hidden" name="result_id" value="{{ result_id }}">
+                            <input type="hidden" name="material" value="{{ filament_type.upper() }}">
+                            <input type="hidden" name="print_time" value="{{ total_time }}">
+                            <input type="hidden" name="filament_used" value="{{ filament['used_g'] }} g ({{ filament['used_m'] }} m)">
+                            <input type="hidden" name="quality" value="{{ quality }}">
+                            <input type="hidden" name="max_z" value="{{ max_z }}">
+                            <input type="hidden" name="material_cost" value="{{ material_cost }}">
+                            <input type="hidden" name="electricity_cost" value="{{ electricity_cost }}">
+                            <input type="hidden" name="maintenance_cost" value="{{ maintenance_cost }}">
+                            <input type="hidden" name="printer_cost" value="{{ printer_cost }}">
+                            {% if model_weight %}
+                            <input type="hidden" name="model_weight" value="{{ model_weight }}">
+                            {% endif %}
+
+                            <button type="submit" class="get-printed-btn">Get it Printed</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Spacer between button and messages -->
+            <div style="margin-top: 20px; margin-bottom: 10px;">
+                <div class="error-message" id="errorMessage"></div>
+                <div class="success-message" id="successMessage"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="warning-banner">
+        <p class="warning-text">This API is in beta! Values are estimates and results may vary.</p>
+    </div>
+</div>
+
+<footer class="footer">
+    <div class="footer-content">
+        <p>POD21 - The decentralized 3D printing network</p>
+        <div class="footer-social">
+            <a href="https://github.com/gobrrrme" target="_blank" rel="noopener" class="social-link" title="GitHub">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+            </a>
+            <a href="https://njump.me/npub1l5pxvjzhw77h86tu0sml2gxg8jpwxch7fsj6d05n7vuqpq75v34syk4q0n" target="_blank" rel="noopener" class="social-link" title="Nostr">
+                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>
+            </a>
+            <a href="https://x.com/Printer_Gobrrr" target="_blank" rel="noopener" class="social-link" title="X">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            </a>
+            <a href="https://gobrrr.me" target="_blank" rel="noopener" class="social-link" title="gobrrr.me">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            </a>
+        </div>
+    </div>
+</footer>
+
+<!-- Color selector script -->
+<script>
+try {
+    var colorSelect = document.getElementById('colorSelect');
+    var hiddenColor = document.getElementById('hiddenColor');
+    if (colorSelect && hiddenColor) {
+        colorSelect.addEventListener('change', function() {
+            hiddenColor.value = this.value;
+        });
+        hiddenColor.value = colorSelect.value;
+    }
+} catch(e) { console.error('Color selector error:', e); }
+</script>
+
+<!-- Simple 2D Gcode Viewer -->
+<script>
+(function() {
+    var RESULT_ID = '{{ result_id }}';
+    var GCODE_API = '/api/gcode/' + RESULT_ID;
+    var MAX_RETRIES = 10;
+    var RETRY_DELAY = 1000;
+    var initialized = false;
+
+    // State
+    var canvas, ctx, loading, controls, slider, layerInfo, btnTravel, btnAnimate;
+    var layers = [];
+    var bounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
+    var currentLayer = 0;
+    var showTravel = false;
+    var isAnimating = false;
+    var animationId = null;
+
+    function parseGcode(text) {
+        var lines = text.split('\n');
+        var parsedLayers = [];
+        var currentLayerMoves = [];
+        var currentLayerZ = null;
+        var pos = { x: 0, y: 0, z: 0, e: 0 };
+        var minX = Infinity, maxX = -Infinity;
+        var minY = Infinity, maxY = -Infinity;
+        var firstExtrusionSeen = false;
+        var relativeExtrusion = false; // M83 = relative, M82 = absolute
+
+        for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].trim();
+
+            // Check for layer change comments (PrusaSlicer, BambuStudio, Cura, OrcaSlicer)
+            var layerComment = line.match(/;LAYER_CHANGE|;LAYER:|; layer |;Z:/i);
+            if (layerComment) {
+                if (currentLayerMoves.length > 0) {
+                    parsedLayers.push(currentLayerMoves);
+                    currentLayerMoves = [];
+                }
+                continue;
+            }
+
+            // Remove comments for command parsing
+            var cmdLine = line.split(';')[0].trim();
+            if (!cmdLine) continue;
+
+            var parts = cmdLine.split(/\s+/);
+            var cmd = parts[0].toUpperCase();
+
+            // Detect extrusion mode
+            if (cmd === 'M83') {
+                relativeExtrusion = true;
+                continue;
+            } else if (cmd === 'M82') {
+                relativeExtrusion = false;
+                continue;
+            }
+
+            // Handle G92 (set position)
+            if (cmd === 'G92') {
+                for (var j = 1; j < parts.length; j++) {
+                    var p = parts[j].toUpperCase();
+                    if (p.length < 2) continue;
+                    var val = parseFloat(p.substring(1));
+                    if (isNaN(val)) continue;
+                    if (p[0] === 'X') pos.x = val;
+                    else if (p[0] === 'Y') pos.y = val;
+                    else if (p[0] === 'Z') pos.z = val;
+                    else if (p[0] === 'E') pos.e = val;
+                }
+                continue;
+            }
+
+            // Only process move commands
+            if (cmd !== 'G0' && cmd !== 'G1' && cmd !== 'G00' && cmd !== 'G01') continue;
+
+            var newPos = { x: pos.x, y: pos.y, z: pos.z, e: pos.e };
+            var hasExtrusion = false;
+            var eInCommand = false;
+
+            for (var j = 1; j < parts.length; j++) {
+                var p = parts[j].toUpperCase();
+                if (p.length < 2) continue;
+                var val = parseFloat(p.substring(1));
+                if (isNaN(val)) continue;
+
+                var axis = p[0];
+                if (axis === 'X') newPos.x = val;
+                else if (axis === 'Y') newPos.y = val;
+                else if (axis === 'Z') newPos.z = val;
+                else if (axis === 'E') {
+                    eInCommand = true;
+                    if (relativeExtrusion) {
+                        // Relative: any positive E means extrusion
+                        hasExtrusion = val > 0;
+                        newPos.e = pos.e + val;
+                    } else {
+                        // Absolute: E must be greater than previous
+                        hasExtrusion = val > pos.e;
+                        newPos.e = val;
+                    }
+                }
+            }
+
+            // G0 is always travel (no extrusion), even if E is present
+            if (cmd === 'G0' || cmd === 'G00') {
+                hasExtrusion = false;
+            }
+
+            // Detect layer change by Z increase
+            if (currentLayerZ === null) {
+                currentLayerZ = newPos.z;
+            } else if (newPos.z > currentLayerZ + 0.04) {
+                if (currentLayerMoves.length > 0) {
+                    parsedLayers.push(currentLayerMoves);
+                    currentLayerMoves = [];
+                }
+                currentLayerZ = newPos.z;
+            }
+
+            // Add move if XY position changed
+            var dx = newPos.x - pos.x;
+            var dy = newPos.y - pos.y;
+            if (Math.abs(dx) > 0.001 || Math.abs(dy) > 0.001) {
+                // For first extrusion, don't draw line from origin
+                if (hasExtrusion && !firstExtrusionSeen) {
+                    firstExtrusionSeen = true;
+                    // Start fresh - just move to position
+                    pos.x = newPos.x;
+                    pos.y = newPos.y;
+                } else {
+                    currentLayerMoves.push({
+                        x1: pos.x, y1: pos.y,
+                        x2: newPos.x, y2: newPos.y,
+                        ext: hasExtrusion
+                    });
+
+                    if (hasExtrusion) {
+                        minX = Math.min(minX, pos.x, newPos.x);
+                        maxX = Math.max(maxX, pos.x, newPos.x);
+                        minY = Math.min(minY, pos.y, newPos.y);
+                        maxY = Math.max(maxY, pos.y, newPos.y);
+                    }
+                }
+            }
+
+            // Update position
+            pos.x = newPos.x;
+            pos.y = newPos.y;
+            pos.z = newPos.z;
+            pos.e = newPos.e;
+        }
+
+        if (currentLayerMoves.length > 0) parsedLayers.push(currentLayerMoves);
+
+        console.log('[GcodeViewer] Parsed', parsedLayers.length, 'layers, max Z:', currentLayerZ, 'mm');
+        return { layers: parsedLayers, bounds: { minX: minX, maxX: maxX, minY: minY, maxY: maxY } };
+    }
+
+    function render() {
+        var dpr = window.devicePixelRatio || 1;
+        var w = canvas.width / dpr, h = canvas.height / dpr, pad = 30;
+        ctx.fillStyle = '#1a1a1a';
+        ctx.fillRect(0, 0, w, h);
+
+        if (layers.length === 0) {
+            ctx.fillStyle = '#666'; ctx.font = '16px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('No geometry found', w/2, h/2);
+            return;
+        }
+
+        var modelW = Math.max(bounds.maxX - bounds.minX, 1);
+        var modelH = Math.max(bounds.maxY - bounds.minY, 1);
+        var scale = Math.min((w - pad*2) / modelW, (h - pad*2) / modelH);
+        var offsetX = (w - modelW * scale) / 2;
+        var offsetY = (h - modelH * scale) / 2;
+
+        function tx(px) { return (px - bounds.minX) * scale + offsetX; }
+        function ty(py) { return h - ((py - bounds.minY) * scale + offsetY); }
+
+        ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 1;
+        for (var gx = Math.floor(bounds.minX/10)*10; gx <= bounds.maxX; gx += 10) {
+            ctx.beginPath(); ctx.moveTo(tx(gx), ty(bounds.minY)); ctx.lineTo(tx(gx), ty(bounds.maxY)); ctx.stroke();
+        }
+        for (var gy = Math.floor(bounds.minY/10)*10; gy <= bounds.maxY; gy += 10) {
+            ctx.beginPath(); ctx.moveTo(tx(bounds.minX), ty(gy)); ctx.lineTo(tx(bounds.maxX), ty(gy)); ctx.stroke();
+        }
+
+        var endLayer = Math.min(currentLayer + 1, layers.length);
+        for (var li = 0; li < endLayer; li++) {
+            var layer = layers[li], isTop = (li === endLayer - 1);
+            for (var mi = 0; mi < layer.length; mi++) {
+                var m = layer[mi];
+                if (!m.ext && !showTravel) continue;
+                ctx.beginPath(); ctx.moveTo(tx(m.x1), ty(m.y1)); ctx.lineTo(tx(m.x2), ty(m.y2));
+                ctx.strokeStyle = m.ext ? (isTop ? '#ff931c' : '#804000') : '#444';
+                ctx.lineWidth = m.ext ? (isTop ? 2 : 1) : 0.5;
+                ctx.stroke();
+            }
+        }
+
+        ctx.fillStyle = '#666'; ctx.font = '12px monospace'; ctx.textAlign = 'left';
+        ctx.fillText(modelW.toFixed(1) + ' x ' + modelH.toFixed(1) + ' mm', 10, h - 10);
+    }
+
+    function showError(msg) {
+        loading.innerHTML = '<div class="preview-error"><p>Preview not available</p><p style="font-size:0.85rem;color:#888">' + msg + '</p></div>';
+    }
+
+    function setupViewer(gcode) {
+        console.log('[GcodeViewer] Parsing gcode...');
+        var parsed = parseGcode(gcode);
+        layers = parsed.layers;
+        bounds = parsed.bounds;
+        console.log('[GcodeViewer] Found', layers.length, 'layers');
+
+        if (layers.length === 0) { showError('No printable layers found'); return; }
+
+        var dpr = window.devicePixelRatio || 1;
+        var rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = rect.width * dpr;
+        canvas.height = 400 * dpr;
+        canvas.style.width = '100%';
+        canvas.style.height = '400px';
+        ctx.scale(dpr, dpr);
+
+        loading.style.display = 'none';
+        canvas.style.display = 'block';
+        controls.style.display = 'flex';
+
+        currentLayer = layers.length - 1;
+        slider.min = 0; slider.max = layers.length - 1; slider.value = currentLayer;
+        layerInfo.textContent = 'Layer ' + (currentLayer + 1) + ' / ' + layers.length;
+        render();
+
+        slider.oninput = function() {
+            currentLayer = parseInt(this.value);
+            layerInfo.textContent = 'Layer ' + (currentLayer + 1) + ' / ' + layers.length;
+            render();
+        };
+
+        btnTravel.onclick = function() {
+            showTravel = !showTravel;
+            this.className = showTravel ? 'preview-btn active' : 'preview-btn';
+            render();
+        };
+
+        btnAnimate.onclick = function() {
+            if (isAnimating) {
+                isAnimating = false;
+                if (animationId) clearTimeout(animationId);
+                this.textContent = 'Play';
+            } else {
+                isAnimating = true;
+                this.textContent = 'Stop';
+                var layer = 0;
+                (function animate() {
+                    if (!isAnimating) return;
+                    layer = (layer + 1) % layers.length;
+                    currentLayer = layer; slider.value = layer;
+                    layerInfo.textContent = 'Layer ' + (layer + 1) + ' / ' + layers.length;
+                    render();
+                    animationId = setTimeout(animate, 60);
+                })();
+            }
+        };
+        console.log('[GcodeViewer] Ready!');
+    }
+
+    function fetchGcode(attempt) {
+        attempt = attempt || 1;
+        console.log('[GcodeViewer] Fetch attempt', attempt, 'of', MAX_RETRIES);
+
+        var statusSpan = loading.querySelector('span');
+        if (statusSpan) statusSpan.textContent = 'Rendering Gcode' + (attempt > 1 ? ' (retry ' + attempt + ')...' : ', this may take a while...');
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', GCODE_API, true);
+        xhr.onload = function() {
+            console.log('[GcodeViewer] Response:', xhr.status);
+            if (xhr.status === 404 && attempt < MAX_RETRIES) {
+                setTimeout(function() { fetchGcode(attempt + 1); }, RETRY_DELAY);
+                return;
+            }
+            if (xhr.status !== 200) { showError('HTTP ' + xhr.status); return; }
+            var gcode = xhr.responseText;
+            console.log('[GcodeViewer] Gcode size:', gcode.length);
+            if (gcode.length < 100 && attempt < MAX_RETRIES) {
+                setTimeout(function() { fetchGcode(attempt + 1); }, RETRY_DELAY);
+                return;
+            }
+            setupViewer(gcode);
+        };
+        xhr.onerror = function() {
+            if (attempt < MAX_RETRIES) setTimeout(function() { fetchGcode(attempt + 1); }, RETRY_DELAY);
+            else showError('Network error');
+        };
+        xhr.send();
+    }
+
+    function init() {
+        if (initialized) return;
+        initialized = true;
+        console.log('[GcodeViewer] init() called');
+
+        canvas = document.getElementById('gcodeCanvas');
+        if (!canvas) {
+            console.log('[GcodeViewer] Canvas not found, retrying...');
+            initialized = false;
+            setTimeout(init, 100);
+            return;
+        }
+        ctx = canvas.getContext('2d');
+        loading = document.getElementById('previewLoading');
+        controls = document.getElementById('previewControls');
+        slider = document.getElementById('layerSlider');
+        layerInfo = document.getElementById('layerInfo');
+        btnTravel = document.getElementById('btnTravel');
+        btnAnimate = document.getElementById('btnAnimate');
+
+        console.log('[GcodeViewer] DOM elements found, fetching gcode...');
+        fetchGcode(1);
+    }
+
+    // Expose globally for body onload
+    window.initGcodeViewer = init;
+
+    // Try multiple methods to ensure initialization
+    if (document.readyState === 'complete') {
+        init();
+    } else if (document.readyState === 'interactive') {
+        setTimeout(init, 10);
+    } else {
+        document.addEventListener('DOMContentLoaded', init);
+    }
+    window.addEventListener('load', init);
+})();
+</script>
+
+<!-- Unified Sidebar JavaScript -->
+{% include "includes/sidebar_js.html" %}
+
+</body>
+</html>

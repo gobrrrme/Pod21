@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Earnings{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Earnings</h1>
+        <a href="/provider/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="stats-grid">
+        <div class="stat-card highlight">
+            <span class="stat-value">{{ "{:,}".format(total_earned_sats).replace(",", " ") }}</span>
+            <span class="stat-label">Total Earned (Sats)</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value">{{ total_orders }}</span>
+            <span class="stat-label">Completed Orders</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value">{{ "{:,.0f}".format(total_earned_sats / 100000000 * 100000) if total_earned_sats > 0 else 0 }}</span>
+            <span class="stat-label">~ USD (est.)</span>
+        </div>
+    </div>
+
+    <!-- Payment Info -->
+    <div class="card provider-card">
+        <div class="card-header">
+            <h2>Payment Destination</h2>
+        </div>
+        <div class="card-body">
+            <div class="lightning-address-display">
+                <span class="lightning-icon">&#9889;</span>
+                <span class="address">{{ provider.lightning_address }}</span>
+            </div>
+            <p class="text-muted">All payouts are sent automatically to this Lightning address after customer payment.</p>
+        </div>
+    </div>
+
+    <!-- Paid Orders -->
+    <div class="card provider-card">
+        <div class="card-header">
+            <h2>Payment History</h2>
+        </div>
+        <div class="card-body">
+            {% if paid_orders %}
+            <table class="earnings-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Order</th>
+                        <th>File</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in paid_orders %}
+                    <tr>
+                        <td>{{ order.paid_at.strftime('%Y-%m-%d') if order.paid_at else (order.created_at.strftime('%Y-%m-%d') if order.created_at else '') }}</td>
+                        <td>
+                            <a href="/provider/orders/{{ order.order_uuid }}">
+                                #{{ order.order_uuid[:8] }}
+                            </a>
+                        </td>
+                        <td>{{ order.original_filename or order.filename }}</td>
+                        <td class="amount">+{{ "{:,}".format(order.provider_payout_sats).replace(",", " ") }} Sats</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <p>No completed payments yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
