@@ -2,6 +2,8 @@
 
 **The Decentralized 3D Printing Network**
 
+*Check it out live at [Pod21.com](https://pod21.com)*
+
 Connect with 3D print providers worldwide. Pay with Bitcoin Lightning. No accounts, no passwords, just Nostr.
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
@@ -191,8 +193,13 @@ See [LICENSE](LICENSE) for the full text.
 
 Built by Bitcoiners for Bitcoiners.
 
-Co-developed with [Claude](https://claude.ai) by Anthropic.
+
+
+
+
+
+Co-developed with [Claude](https://claude.ai).
 
 ---
 
-**Pod21** - Decentralizing 3D printing, one sat at a time.
+**Pod21** - Decentralizing 3D printing, one layer at a time.
