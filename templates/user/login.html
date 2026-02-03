@@ -493,6 +493,57 @@
         animation: spin 0.8s linear infinite;
         margin: 0 auto 15px;
     }
+
+    /* DM Login Form Styles */
+    .dm-login-form {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .dm-login-form .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        text-align: left;
+    }
+
+    .dm-login-form .form-group label {
+        color: #888;
+        font-size: 0.9rem;
+    }
+
+    .dm-login-form .form-group input {
+        width: 100%;
+        padding: 12px 15px;
+        background: #1a1a1a;
+        border: 2px solid #333;
+        border-radius: 10px;
+        color: #fff;
+        font-size: 0.9rem;
+        box-sizing: border-box;
+    }
+
+    .dm-login-form .form-group input:focus {
+        outline: none;
+        border-color: #ff931c;
+    }
+
+    .dm-login-form .form-divider {
+        height: 1px;
+        background: #333;
+        margin: 10px 0;
+    }
+
+    .dm-login-form input:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .dm-login-form button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
 </style>
 {% endblock %}
 
@@ -641,15 +692,22 @@
         <h3>Login via Nostr DM</h3>
         <p>Enter your npub and we'll send a secret word to your Nostr inbox</p>
 
-        <div class="npub-input-section">
-            <input type="text" id="npubInput" placeholder="npub1...">
-            <button class="modal-btn primary" id="sendLoginCode">Send Login Word</button>
-        </div>
+        <div class="dm-login-form">
+            <div class="form-group">
+                <label for="npubInput">Your Nostr npub</label>
+                <input type="text" id="npubInput" placeholder="npub1...">
+            </div>
 
-        <div id="codeInputSection" style="display: none; margin-top: 20px;">
-            <p>Enter the secret word sent to your Nostr DMs:</p>
-            <input type="text" id="loginCodeInput" placeholder="satoshi" maxlength="20" style="text-align: center; font-size: 1.3rem; text-transform: lowercase;">
-            <button class="modal-btn primary" id="verifyLoginCode" style="margin-top: 10px;">Verify</button>
+            <button class="modal-btn primary" id="sendLoginCode">Send Login Word</button>
+
+            <div class="form-divider"></div>
+
+            <div class="form-group">
+                <label for="loginCodeInput">Secret word from DM</label>
+                <input type="text" id="loginCodeInput" placeholder="Enter word..." maxlength="20" disabled style="text-transform: lowercase;">
+            </div>
+
+            <button class="modal-btn primary" id="verifyLoginCode" disabled>Verify</button>
         </div>
 
         <button class="modal-btn close" style="margin-top: 15px;" onclick="closeModal('loginCodeModal')">Cancel</button>
@@ -901,42 +959,79 @@ document.getElementById('noNostrLink').addEventListener('click', (e) => {
     openModal('noNostrModal');
 });
 
-// Send login code
+// Send login code - with mobile fixes
 document.getElementById('sendLoginCode').addEventListener('click', async () => {
-    const npub = document.getElementById('npubInput').value.trim();
+    const sendBtn = document.getElementById('sendLoginCode');
+    const npubInput = document.getElementById('npubInput');
+    const codeInput = document.getElementById('loginCodeInput');
+    const verifyBtn = document.getElementById('verifyLoginCode');
+
+    const npub = npubInput.value.trim();
     if (!npub || !npub.startsWith('npub1')) {
         showStatus('error', 'Please enter a valid npub');
         return;
     }
 
-    showLoading('Sending login code...');
+    // Disable button to prevent double-clicks
+    sendBtn.disabled = true;
+    showLoading('Sending login word...');
 
+    // Timeout controller
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+
+    let success = false;
     try {
         const response = await fetch('/api/user/auth/send-login-code', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ npub })
+            body: JSON.stringify({ npub }),
+            signal: controller.signal
         });
 
+        clearTimeout(timeout);
+
+        if (!response.ok) {
+            throw new Error(`Server error: ${response.status}`);
+        }
+
         const result = await response.json();
-        hideLoading();
 
         if (result.success) {
-            document.getElementById('codeInputSection').style.display = 'block';
-            document.getElementById('npubInput').disabled = true;
-            document.getElementById('sendLoginCode').style.display = 'none';
+            success = true;
+            // Enable code input section - use removeAttribute for mobile compatibility
+            npubInput.setAttribute('disabled', 'disabled');
+            codeInput.removeAttribute('disabled');
+            verifyBtn.removeAttribute('disabled');
+            sendBtn.textContent = 'Resend';
             showStatus('success', 'Login word sent! Check your Nostr DMs.');
+            // Focus after brief delay for mobile
+            setTimeout(() => codeInput.focus(), 100);
         } else {
             showStatus('error', result.message || 'Failed to send code');
         }
     } catch (e) {
+        if (e.name === 'AbortError') {
+            showStatus('error', 'Request timed out. Please try again.');
+        } else {
+            showStatus('error', e.message || 'Failed to send login word');
+        }
+    } finally {
+        clearTimeout(timeout);
         hideLoading();
-        showStatus('error', 'Failed to send login code');
+        // Only re-enable send button if it wasn't a success (for retry)
+        // On success, keep it enabled for "Resend" functionality
+        if (!success) {
+            sendBtn.disabled = false;
+        } else {
+            sendBtn.removeAttribute('disabled');
+        }
     }
 });
 
-// Verify login code
+// Verify login code - with mobile fixes
 document.getElementById('verifyLoginCode').addEventListener('click', async () => {
+    const verifyBtn = document.getElementById('verifyLoginCode');
     const npub = document.getElementById('npubInput').value.trim();
     const code = document.getElementById('loginCodeInput').value.trim().toLowerCase();
 
@@ -945,14 +1040,25 @@ document.getElementById('verifyLoginCode').addEventListener('click', async () =>
         return;
     }
 
+    verifyBtn.disabled = true;
     showLoading('Verifying...');
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
 
     try {
         const response = await fetch('/api/user/auth/verify-login-code', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ npub, code })
+            body: JSON.stringify({ npub, code }),
+            signal: controller.signal
         });
+
+        clearTimeout(timeout);
+
+        if (!response.ok) {
+            throw new Error(`Server error: ${response.status}`);
+        }
 
         const result = await response.json();
 
@@ -961,12 +1067,19 @@ document.getElementById('verifyLoginCode').addEventListener('click', async () =>
             showLoading('Redirecting...');
             window.location.href = '/user/dashboard';
         } else {
-            hideLoading();
             showStatus('error', result.message || 'Invalid code');
+            verifyBtn.disabled = false;
         }
     } catch (e) {
+        if (e.name === 'AbortError') {
+            showStatus('error', 'Request timed out. Please try again.');
+        } else {
+            showStatus('error', e.message || 'Verification failed');
+        }
+        verifyBtn.disabled = false;
+    } finally {
+        clearTimeout(timeout);
         hideLoading();
-        showStatus('error', 'Verification failed');
     }
 });
 
@@ -993,7 +1106,7 @@ document.getElementById('npubInput').addEventListener('keypress', (e) => {
     if (e.key === 'Enter') document.getElementById('sendLoginCode').click();
 });
 
-document.getElementById('loginCodeInput').addEventListener('keypress', (e) => {
+document.getElementById('loginCodeInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') document.getElementById('verifyLoginCode').click();
 });
 

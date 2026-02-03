@@ -4,6 +4,40 @@
 {% block content %}
 <h2 style="margin-bottom: 1.5rem;">Provider Management</h2>
 
+<!-- Provider Memo Section -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <h3 style="margin-bottom: 1rem;">📢 Provider Memo</h3>
+    <p class="text-muted text-small" style="margin-bottom: 1rem;">Send a message via Nostr DM to all approved providers</p>
+    <form method="POST" action="/providers/broadcast" id="memoForm">
+        <textarea name="message" id="memoMessage" rows="3"
+                  style="width: 100%; padding: 0.75rem; border: 2px solid #333; background: #1a1a2e; color: #fff; border-radius: 4px; margin-bottom: 1rem; resize: vertical;"
+                  placeholder="Enter your message to all providers..." required></textarea>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="text-muted text-small" id="charCount">0 characters</span>
+            <button type="submit" class="btn btn-primary" id="sendBtn">Send to All Providers</button>
+        </div>
+    </form>
+    {% if memo_result %}
+    <div class="alert {% if memo_result.success %}alert-success{% else %}alert-danger{% endif %}" style="margin-top: 1rem;">
+        {{ memo_result.message }}
+    </div>
+    {% endif %}
+</div>
+
+<script>
+document.getElementById('memoMessage').addEventListener('input', function() {
+    document.getElementById('charCount').textContent = this.value.length + ' characters';
+});
+document.getElementById('memoForm').addEventListener('submit', function(e) {
+    if (!confirm('Send this message to ALL approved providers?')) {
+        e.preventDefault();
+    } else {
+        document.getElementById('sendBtn').textContent = 'Sending...';
+        document.getElementById('sendBtn').disabled = true;
+    }
+});
+</script>
+
 <div class="card">
     <table>
         <thead>

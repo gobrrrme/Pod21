@@ -27,12 +27,14 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import text
 from cryptography.fernet import Fernet
+import httpx
 import uvicorn
 
 # Configuration
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+asyncpg://pod21:pod21secret@db:5432/pod21")
 SECRET_KEY = os.getenv("SECRET_KEY", secrets.token_urlsafe(32))
 ENCRYPTION_KEY = os.getenv("DB_ENCRYPTION_KEY", "")
+NOSTR_BOT_URL = os.getenv("NOSTR_BOT_URL", "http://nostr-bot:8082")
 
 # Admin Nostr Pubkey (hex) - only this pubkey can access admin panel
 ADMIN_PUBKEY = os.getenv("ADMIN_PUBKEY", "fd0266485777bd73e97c7c37f520c83c82e362fe4c25a6be93f3380083d4646b")
@@ -348,9 +350,10 @@ async def dashboard(request: Request, user: str = Depends(require_auth)):
 CONFIG_SCHEMA = [
     # BTCPay
     {"key": "btcpay_url", "category": "btcpay", "description": "BTCPay Server URL", "is_secret": False},
-    {"key": "btcpay_api_key", "category": "btcpay", "description": "BTCPay API Key", "is_secret": True},
+    {"key": "btcpay_api_key", "category": "btcpay", "description": "BTCPay API Key (invoices)", "is_secret": True},
     {"key": "btcpay_store_id", "category": "btcpay", "description": "BTCPay Store ID", "is_secret": False},
     {"key": "btcpay_webhook_secret", "category": "btcpay", "description": "BTCPay Webhook Secret", "is_secret": True},
+    {"key": "btcpay_payout_api_key", "category": "btcpay", "description": "BTCPay Payout API Key (requires payout permission)", "is_secret": True},
 
     # Pricing
     {"key": "filament_cost_per_gram", "category": "pricing", "description": "Filament cost per gram (sats)", "is_secret": False},
@@ -452,7 +455,7 @@ async def providers_page(request: Request, user: str = Depends(require_auth)):
     async with get_db() as db:
         result = await db.execute(text("""
             SELECT id, name, nostr_pubkey, lightning_address,
-                   city, country, status::text as status,
+                   city, country, LOWER(status::text) as status,
                    is_active, created_at, total_orders
             FROM providers
             ORDER BY created_at DESC
@@ -464,10 +467,28 @@ async def providers_page(request: Request, user: str = Depends(require_auth)):
             if p.get("lightning_address"):
                 p["lightning_address"] = decrypt_value(p["lightning_address"])
 
+    # Check for memo result from query params
+    memo_result = None
+    memo_sent = request.query_params.get("memo_sent")
+    memo_error = request.query_params.get("memo_error")
+    if memo_sent:
+        memo_result = {"success": True, "message": f"Memo sent to {memo_sent} providers"}
+    elif memo_error == "no_providers":
+        memo_result = {"success": False, "message": "No approved providers to send to"}
+    elif memo_error == "no_pubkeys":
+        memo_result = {"success": False, "message": "No providers with Nostr pubkeys"}
+    elif memo_error == "timeout":
+        memo_result = {"success": False, "message": "Request timed out - messages may still be sending"}
+    elif memo_error == "connection":
+        memo_result = {"success": False, "message": "Could not connect to Nostr bot"}
+    elif memo_error == "send_failed":
+        memo_result = {"success": False, "message": "Failed to send broadcast"}
+
     return templates.TemplateResponse("providers.html", {
         "request": request,
         "user": user,
-        "providers": providers
+        "providers": providers,
+        "memo_result": memo_result
     })
 
 
@@ -475,11 +496,32 @@ async def providers_page(request: Request, user: str = Depends(require_auth)):
 async def approve_provider(provider_id: int, user: str = Depends(require_auth)):
     """Approve a provider"""
     async with get_db() as db:
+        # Get provider info for notification
+        result = await db.execute(text("""
+            SELECT nostr_pubkey, name FROM providers WHERE id = :id
+        """), {"id": provider_id})
+        provider = result.mappings().fetchone()
+
         # PostgreSQL enum uses uppercase values (APPROVED, not approved)
         await db.execute(text("""
             UPDATE providers SET status = 'APPROVED', is_active = TRUE
             WHERE id = :id
         """), {"id": provider_id})
+
+    # Notify provider of approval via Nostr bot
+    if provider and provider.get("nostr_pubkey"):
+        try:
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                await client.post(
+                    f"{NOSTR_BOT_URL}/notify/provider/approved",
+                    json={
+                        "provider_pubkey": provider["nostr_pubkey"],
+                        "provider_name": provider.get("name", "Provider")
+                    }
+                )
+        except Exception as e:
+            logger.warning(f"Failed to notify provider of approval via Nostr: {e}")
+
     return RedirectResponse(url="/providers", status_code=303)
 
 
@@ -518,7 +560,7 @@ async def delete_provider(provider_id: int, user: str = Depends(require_auth)):
         if count > 0:
             # Soft delete - just deactivate
             await db.execute(text("""
-                UPDATE providers SET status = 'suspended', is_active = FALSE
+                UPDATE providers SET status = 'SUSPENDED', is_active = FALSE
                 WHERE id = :id
             """), {"id": provider_id})
         else:
@@ -526,6 +568,59 @@ async def delete_provider(provider_id: int, user: str = Depends(require_auth)):
             await db.execute(text("DELETE FROM providers WHERE id = :id"), {"id": provider_id})
 
     return RedirectResponse(url="/providers", status_code=303)
+
+
+@app.post("/providers/broadcast")
+async def broadcast_to_providers(request: Request, message: str = Form(...), user: str = Depends(require_auth)):
+    """Send a memo to all approved providers via Nostr DM"""
+    async with get_db() as db:
+        # Get all approved providers with nostr pubkeys
+        result = await db.execute(text("""
+            SELECT nostr_pubkey, name FROM providers
+            WHERE status = 'APPROVED' AND nostr_pubkey IS NOT NULL
+        """))
+        providers = result.mappings().fetchall()
+
+    if not providers:
+        # No providers to notify - redirect back with error
+        return RedirectResponse(url="/providers?memo_error=no_providers", status_code=303)
+
+    # Collect pubkeys
+    pubkeys = [p["nostr_pubkey"] for p in providers if p.get("nostr_pubkey")]
+
+    if not pubkeys:
+        return RedirectResponse(url="/providers?memo_error=no_pubkeys", status_code=303)
+
+    # Send broadcast via Nostr bot
+    # Use longer timeout: 0.5s delay per provider + buffer
+    timeout = max(60.0, len(pubkeys) * 1.0 + 10)
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.post(
+                f"{NOSTR_BOT_URL}/broadcast/providers",
+                json={
+                    "pubkeys": pubkeys,
+                    "message": f"📢 Provider Memo\n\n{message}"
+                }
+            )
+            if response.status_code != 200:
+                logger.error(f"Broadcast returned status {response.status_code}: {response.text}")
+                return RedirectResponse(url="/providers?memo_error=send_failed", status_code=303)
+            result = response.json()
+            sent = result.get("sent", 0)
+            failed = result.get("failed", 0)
+            logger.info(f"Provider broadcast: {sent} sent, {failed} failed")
+    except httpx.TimeoutException:
+        logger.error(f"Broadcast timed out after {timeout}s")
+        return RedirectResponse(url="/providers?memo_error=timeout", status_code=303)
+    except httpx.ConnectError as e:
+        logger.error(f"Failed to connect to Nostr bot: {e}")
+        return RedirectResponse(url="/providers?memo_error=connection", status_code=303)
+    except Exception as e:
+        logger.error(f"Failed to broadcast to providers: {type(e).__name__}: {e}")
+        return RedirectResponse(url="/providers?memo_error=send_failed", status_code=303)
+
+    return RedirectResponse(url=f"/providers?memo_sent={sent}", status_code=303)
 
 
 # ============================================
@@ -599,10 +694,18 @@ async def order_detail_page(request: Request, order_id: int, user: str = Depends
         if order.get("shipping_postal_code"):
             order["shipping_postal_code"] = decrypt_value(order["shipping_postal_code"])
 
+    # Fetch payout status from BTCPay if payout exists
+    payout_status = None
+    if order.get("btcpay_payout_id"):
+        payout_info = await get_btcpay_payout_status(order["btcpay_payout_id"])
+        if payout_info:
+            payout_status = payout_info.get("state")
+
     return templates.TemplateResponse("order_detail.html", {
         "request": request,
         "user": user,
-        "order": order
+        "order": order,
+        "payout_status": payout_status
     })
 
 
@@ -617,6 +720,15 @@ async def update_order_status(request: Request, order_id: int, user: str = Depen
         return RedirectResponse(url=f"/orders/{order_id}?error=invalid_status", status_code=303)
 
     async with get_db() as db:
+        # If marking as shipped, require tracking number
+        if new_status == "shipped":
+            result = await db.execute(text("""
+                SELECT tracking_number FROM orders WHERE id = :id
+            """), {"id": order_id})
+            row = result.fetchone()
+            if not row or not row[0]:
+                return RedirectResponse(url=f"/orders/{order_id}?error=tracking_required", status_code=303)
+
         update_fields = "order_status = :status"
 
         if new_status == "shipped":
@@ -624,7 +736,7 @@ async def update_order_status(request: Request, order_id: int, user: str = Depen
 
         await db.execute(text(f"""
             UPDATE orders SET {update_fields} WHERE id = :id
-        """), {"id": order_id, "status": new_status})
+        """), {"id": order_id, "status": new_status.upper()})
 
     return RedirectResponse(url=f"/orders/{order_id}?saved=1", status_code=303)
 
@@ -661,6 +773,186 @@ async def delete_order(request: Request, order_id: int, user: str = Depends(requ
         await db.execute(text("DELETE FROM orders WHERE id = :id"), {"id": order_id})
 
     return RedirectResponse(url="/orders?deleted=1", status_code=303)
+
+
+# ============================================
+# Provider Payout
+# ============================================
+
+async def get_btcpay_settings(for_payout: bool = False) -> dict:
+    """Get BTCPay settings from database"""
+    async with get_db() as db:
+        result = await db.execute(text("""
+            SELECT key, value FROM app_settings
+            WHERE key IN ('btcpay_url', 'btcpay_api_key', 'btcpay_store_id', 'btcpay_payout_api_key')
+        """))
+        settings = {}
+        for row in result.fetchall():
+            value = row[1]
+            # Decrypt all values (they may all be encrypted)
+            if value:
+                value = decrypt_value(value)
+            settings[row[0]] = value
+
+        # For payouts, use the dedicated payout API key if available
+        if for_payout and settings.get('btcpay_payout_api_key'):
+            settings['btcpay_api_key'] = settings['btcpay_payout_api_key']
+
+        return settings
+
+
+async def create_btcpay_payout_direct(order_uuid: str, destination: str, amount_sats: int, provider_name: str) -> Optional[str]:
+    """Create payout directly via BTCPay API"""
+    settings = await get_btcpay_settings(for_payout=True)
+
+    if not all([settings.get('btcpay_url'), settings.get('btcpay_api_key'), settings.get('btcpay_store_id')]):
+        logger.error("BTCPay not fully configured")
+        return None
+
+    url = f"{settings['btcpay_url'].rstrip('/')}/api/v1/stores/{settings['btcpay_store_id']}/payouts"
+    headers = {
+        "Authorization": f"token {settings['btcpay_api_key']}",
+        "Content-Type": "application/json"
+    }
+
+    # Convert sats to BTC (BTCPay expects BTC amount)
+    amount_btc = amount_sats / 100_000_000
+
+    data = {
+        "destination": destination,
+        "amount": str(amount_btc),
+        "payoutMethodId": "BTC-LN",
+        "metadata": {
+            "orderId": order_uuid,
+            "provider": provider_name,
+            "source": "POD21-admin"
+        }
+    }
+
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        try:
+            response = await client.post(url, headers=headers, json=data)
+            response.raise_for_status()
+            result = response.json()
+            return result.get("id")
+        except Exception as e:
+            logger.error(f"BTCPay payout error: {e}")
+            return None
+
+
+async def get_btcpay_payout_status(payout_id: str) -> Optional[dict]:
+    """Get payout status from BTCPay"""
+    if not payout_id:
+        return None
+
+    settings = await get_btcpay_settings(for_payout=True)
+
+    if not all([settings.get('btcpay_url'), settings.get('btcpay_api_key'), settings.get('btcpay_store_id')]):
+        return None
+
+    url = f"{settings['btcpay_url'].rstrip('/')}/api/v1/stores/{settings['btcpay_store_id']}/payouts/{payout_id}"
+    headers = {
+        "Authorization": f"token {settings['btcpay_api_key']}",
+        "Content-Type": "application/json"
+    }
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        try:
+            response = await client.get(url, headers=headers)
+            if response.status_code == 200:
+                return response.json()
+            elif response.status_code == 404:
+                return {"state": "NotFound"}
+            else:
+                logger.warning(f"BTCPay payout status error: {response.status_code}")
+                return None
+        except Exception as e:
+            logger.error(f"BTCPay payout status error: {e}")
+            return None
+
+
+@app.post("/orders/{order_id}/payout")
+async def create_order_payout(request: Request, order_id: int, user: str = Depends(require_auth)):
+    """Create a payout request for the provider"""
+    async with get_db() as db:
+        # Get order details with provider info
+        result = await db.execute(text("""
+            SELECT o.order_uuid, o.provider_payout_sats, o.btcpay_payout_id,
+                   o.order_status, o.payment_status,
+                   p.lightning_address, p.name as provider_name
+            FROM orders o
+            LEFT JOIN providers p ON o.provider_id = p.id
+            WHERE o.id = :id
+        """), {"id": order_id})
+        row = result.fetchone()
+
+        if not row:
+            return RedirectResponse(url="/orders?error=not_found", status_code=303)
+
+        order = dict(row._mapping)
+
+        # Validation checks
+        if order.get("btcpay_payout_id"):
+            return RedirectResponse(url=f"/orders/{order_id}?error=payout_exists", status_code=303)
+
+        if order.get("payment_status") != "PAID":
+            return RedirectResponse(url=f"/orders/{order_id}?error=not_paid", status_code=303)
+
+        lightning_address = order.get("lightning_address")
+        if lightning_address:
+            lightning_address = decrypt_value(lightning_address)
+
+        if not lightning_address:
+            return RedirectResponse(url=f"/orders/{order_id}?error=no_lightning", status_code=303)
+
+        payout_sats = order.get("provider_payout_sats", 0)
+        if not payout_sats or payout_sats <= 0:
+            return RedirectResponse(url=f"/orders/{order_id}?error=invalid_amount", status_code=303)
+
+        order_uuid = order["order_uuid"]
+        provider_name = order.get("provider_name", "")
+
+        # Try nostr bot first (Option A)
+        payout_id = None
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.post(f"{NOSTR_BOT_URL}/create-payout/{order_uuid}")
+                if response.status_code == 200:
+                    result = response.json()
+                    payout_id = result.get("payout_id")
+        except Exception as e:
+            logger.warning(f"Nostr bot payout failed, trying direct: {e}")
+
+        # Fallback to direct BTCPay (Option B)
+        if not payout_id:
+            payout_id = await create_btcpay_payout_direct(
+                order_uuid=order_uuid,
+                destination=lightning_address,
+                amount_sats=payout_sats,
+                provider_name=provider_name
+            )
+
+            # Update order with payout ID
+            if payout_id:
+                await db.execute(text("""
+                    UPDATE orders SET btcpay_payout_id = :payout_id WHERE id = :id
+                """), {"payout_id": payout_id, "id": order_id})
+
+        if payout_id:
+            return RedirectResponse(url=f"/orders/{order_id}?payout_created=1", status_code=303)
+        else:
+            return RedirectResponse(url=f"/orders/{order_id}?error=payout_failed", status_code=303)
+
+
+@app.post("/orders/{order_id}/payout/reset")
+async def reset_order_payout(request: Request, order_id: int, user: str = Depends(require_auth)):
+    """Reset/clear the payout ID for an order (use when payout was cancelled in BTCPay)"""
+    async with get_db() as db:
+        await db.execute(text("""
+            UPDATE orders SET btcpay_payout_id = NULL WHERE id = :id
+        """), {"id": order_id})
+
+    return RedirectResponse(url=f"/orders/{order_id}?payout_reset=1", status_code=303)
 
 
 # ============================================

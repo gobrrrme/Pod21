@@ -72,6 +72,9 @@ class Settings(BaseSettings):
     nostr_bot_url: str = "http://nostr-bot:8082"  # Internal URL for Nostr bot container
     nostr_relays: list[str] = ["ws://relay.gobrrr.me:4848", "wss://relay.damus.io"]
 
+    # Admin
+    admin_pubkey: str = "fd0266485777bd73e97c7c37f520c83c82e362fe4c25a6be93f3380083d4646b"  # Admin Nostr pubkey (hex)
+
     @field_validator("btcpay_url")
     @classmethod
     def validate_btcpay_url(cls, v: str) -> str:

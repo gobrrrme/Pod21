@@ -12,6 +12,22 @@
             max-width: 1000px;
             margin: 0 auto;
             padding: 20px;
+            margin-left: 280px;
+            transition: margin-left 0.3s ease;
+        }
+
+        body.sidebar-minimized .checkout-container {
+            margin-left: 80px;
+        }
+
+        @media (max-width: 768px) {
+            .checkout-container {
+                margin-left: 0;
+                padding: 70px 15px 20px 15px;
+            }
+            body.sidebar-minimized .checkout-container {
+                margin-left: 0;
+            }
         }
 
         .order-summary {
@@ -211,6 +227,24 @@
         .globe-link:hover {
             text-decoration: underline;
         }
+
+        .footer {
+            margin-left: 260px;
+            transition: margin-left 0.3s ease;
+        }
+
+        body.sidebar-minimized .footer {
+            margin-left: 60px;
+        }
+
+        @media (max-width: 768px) {
+            .footer {
+                margin-left: 0;
+            }
+            body.sidebar-minimized .footer {
+                margin-left: 0;
+            }
+        }
     </style>
 </head>
 <body>
@@ -218,6 +252,23 @@
    <li></li><li></li><li></li><li></li><li></li>
    <li></li><li></li><li></li><li></li><li></li>
 </ul>
+
+<!-- Unified Sidebar -->
+{% include "includes/sidebar.html" %}
+
+<!-- Mobile Nav -->
+<nav class="nav mobile-nav">
+    <div class="nav-container">
+        <button class="hamburger" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <a href="/" class="nav-logo">
+            <img src="/static/images/POD21.svg" alt="POD21" class="nav-logo-img">
+        </a>
+    </div>
+</nav>
 
 <div class="checkout-container">
     <a href="{{ back_url }}" class="back-link">&larr; Back to Result</a>
@@ -357,5 +408,8 @@ function selectProvider(providerId) {
     btn.textContent = 'Proceed to Payment';
 }
 </script>
+
+<!-- Unified Sidebar JavaScript -->
+{% include "includes/sidebar_js.html" %}
 </body>
 </html>

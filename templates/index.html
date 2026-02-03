@@ -67,115 +67,545 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/static/images/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="POD21" />
   <link rel="manifest" href="/static/images/site.webmanifest" />
+
   <style>
-    .slice-card {
-      background: #212121;
-      border: 4px solid #000;
-      border-radius: 20px;
-      padding: 25px;
-      box-shadow: 8px 8px 0px 0px rgba(0, 0, 0, 1);
-      max-width: 500px;
-      margin: 40px auto;
+    /* Viewer-specific styles */
+    .viewer-container {
+        width: 100vw;
+        height: 100vh;
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 1;
     }
 
-    .slice-card h1 {
-      color: #fff;
-      margin-bottom: 20px;
-      font-size: 1.5rem;
+    #viewer {
+        width: 100%;
+        height: 100%;
     }
 
-    .file-error {
-      margin-top: 10px;
-      padding: 10px;
-      border-radius: 8px;
-      font-size: 14px;
-      display: none;
+    /* Controls Panel - Neobrutalist Card */
+    .controls-panel {
+        position: fixed;
+        top: 70px;
+        left: 280px;
+        background: #212121;
+        border: 4px solid #000;
+        border-radius: 16px;
+        padding: 20px;
+        width: 320px;
+        box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 1);
+        transition: all 0.3s ease;
+        z-index: 100;
     }
 
-    .file-error.error {
-      background: #e74c3c;
-      color: white;
+    .controls-panel:hover {
+        transform: translate(2px, 2px);
+        border-color: #c4c4c4;
+        box-shadow: 6px 6px 0px 0px rgba(196, 196, 196, 1);
     }
 
-    .file-error.success {
-      background: #00b894;
-      color: white;
+    body.sidebar-minimized .controls-panel {
+        left: 20px;
     }
 
-    .slice-card .form-group {
-      margin-bottom: 20px;
+    @media (max-width: 1024px) {
+        .controls-panel {
+            left: 20px;
+        }
     }
 
-    .slice-card .form-group label {
-      display: block;
-      color: #c4c4c4;
-      margin-bottom: 8px;
-      font-weight: 500;
+    .controls-panel h2,
+    .slice-panel h3 {
+        font-size: 1rem;
+        margin-bottom: 18px;
+        color: #fff;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
     }
 
-    .slice-card .form-group input[type="file"],
-    .slice-card .form-group select {
-      width: 100%;
-      padding: 12px 14px;
-      background: #1a1a1a;
-      border: 2px solid #333;
-      border-radius: 10px;
-      color: #fff;
-      font-size: 1rem;
+    .step-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 28px;
+        height: 28px;
+        padding: 0 8px;
+        background: #ff931c;
+        color: #000;
+        border: 2px solid #000;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.85rem;
+        box-shadow: 3px 3px 0px 0px rgba(0, 0, 0, 1);
     }
 
-    .slice-card .form-group select:focus,
-    .slice-card .form-group input:focus {
-      outline: none;
-      border-color: #ff931c;
+    .control-group {
+        margin-bottom: 18px;
     }
 
-    .slice-card .form-hint {
-      color: #888;
-      font-size: 0.85rem;
-      margin-top: 6px;
+    .control-group:last-child {
+        margin-bottom: 0;
     }
 
-    .slice-card .submit-btn {
-      width: 100%;
-      padding: 16px;
-      background: #ff931c;
-      color: #000;
-      border: 4px solid #000;
-      border-radius: 42px;
-      font-size: 1.2rem;
-      font-weight: bold;
-      cursor: pointer;
-      transition: all 0.3s ease;
-      box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 1);
-      margin-top: 10px;
+    .control-group > label {
+        display: block;
+        font-size: 0.8rem;
+        color: #888;
+        margin-bottom: 8px;
+        font-weight: 500;
     }
 
-    .slice-card .submit-btn:hover {
-      background: #ffaa4c;
-      transform: translate(-2px, -2px);
-      box-shadow: 8px 8px 0px 0px rgba(0, 0, 0, 1);
+    /* Buttons - Neobrutalist */
+    .controls-panel button,
+    .controls-panel .viewer-btn {
+        display: inline-block;
+        padding: 6px 10px;
+        background: #333;
+        color: #fff;
+        border: 2px solid #000;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 0.75rem;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        box-shadow: 2px 2px 0px 0px rgba(0, 0, 0, 1);
+        font-family: inherit;
+        margin: 0;
+        white-space: nowrap;
     }
 
-    .slice-card .submit-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+    .controls-panel button:hover,
+    .controls-panel .viewer-btn:hover {
+        background: #444;
+    }
+
+    .controls-panel button:active,
+    .controls-panel .viewer-btn:active {
+        transform: translate(1px, 1px);
+        box-shadow: 1px 1px 0px 0px rgba(0, 0, 0, 1);
+    }
+
+    .viewer-file-input {
+        display: none;
+    }
+
+    .file-input-label {
+        display: block;
+        background: rgba(255, 147, 28, 0.1);
+        border: 2px dashed #ff931c;
+        color: #ff931c;
+        padding: 15px;
+        border-radius: 10px;
+        cursor: pointer;
+        text-align: center;
+        font-size: 0.85rem;
+        font-weight: 500;
+        margin-bottom: 18px;
+        transition: all 0.2s ease;
+    }
+
+    .file-input-label:hover {
+        background: rgba(255, 147, 28, 0.2);
+    }
+
+    /* Stats Panel - Neobrutalist Card */
+    .stats-panel {
+        position: fixed;
+        top: 70px;
+        right: 25px;
+        background: #212121;
+        border: 4px solid #000;
+        border-radius: 16px;
+        padding: 20px;
+        width: 200px;
+        box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 1);
+        transition: all 0.3s ease;
+        z-index: 100;
+    }
+
+    .stats-panel:hover {
+        transform: translate(2px, 2px);
+        border-color: #c4c4c4;
+        box-shadow: 6px 6px 0px 0px rgba(196, 196, 196, 1);
+    }
+
+    .stats-panel h3 {
+        font-size: 0.85rem;
+        color: #ff931c;
+        margin-bottom: 15px;
+        font-weight: 600;
+    }
+
+    .stats-panel .stat-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.85rem;
+        margin-bottom: 10px;
+    }
+
+    .stats-panel .stat-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .stats-panel .stat-label {
+        color: #888;
+        font-size: 0.85rem;
+        display: inline;
+    }
+
+    .stats-panel .stat-value {
+        color: #fff;
+        font-family: 'SF Mono', 'Monaco', monospace;
+        font-weight: 600;
+        font-size: 0.85rem;
+        display: inline;
+        text-align: right;
+    }
+
+    .view-buttons {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .view-buttons button {
+        flex: 1;
+        text-align: center;
+        padding: 8px 4px;
+    }
+
+    .reset-btn {
+        display: block;
+        width: 100%;
+        padding: 8px 12px;
+        background: #333;
+        color: #fff;
+        border: 2px solid #000;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 0.75rem;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        box-shadow: 2px 2px 0px 0px rgba(0, 0, 0, 1);
+        font-family: inherit;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .reset-btn:hover {
+        background: #444;
+    }
+
+    .reset-btn:active {
+        transform: translate(1px, 1px);
+        box-shadow: 1px 1px 0px 0px rgba(0, 0, 0, 1);
+    }
+
+    /* Checkbox - Neobrutalist */
+    .checkbox-label {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        color: #fff;
+        font-size: 0.85rem;
+        user-select: none;
+        line-height: 1;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+        display: none;
+    }
+
+    .checkbox-label .checkbox-custom {
+        width: 20px;
+        height: 20px;
+        min-width: 20px;
+        min-height: 20px;
+        flex-shrink: 0;
+        border: 2px solid #444;
+        border-radius: 5px;
+        background: #1a1a1a;
+        transition: all 0.2s ease;
+        position: relative;
+        display: inline-block;
+        vertical-align: middle;
+    }
+
+    .checkbox-label span:last-child {
+        vertical-align: middle;
+    }
+
+    .checkbox-label .checkbox-custom::after {
+        content: '\2713';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: #000;
+        font-weight: bold;
+        font-size: 12px;
+        line-height: 1;
+        opacity: 0;
+    }
+
+    .checkbox-label input[type="checkbox"]:checked + .checkbox-custom {
+        background: #ff931c;
+        border-color: #ff931c;
+    }
+
+    .checkbox-label input[type="checkbox"]:checked + .checkbox-custom::after {
+        opacity: 1;
+    }
+
+    .checkbox-label:hover .checkbox-custom {
+        border-color: #ff931c;
+    }
+
+    /* Slice Card */
+    .slice-panel {
+        position: fixed;
+        top: 450px;
+        left: 280px;
+        background: #212121;
+        border: 4px solid #000;
+        border-radius: 16px;
+        padding: 20px;
+        width: 320px;
+        box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 1);
+        transition: all 0.3s ease;
+        z-index: 100;
+    }
+
+    .slice-panel:hover {
+        transform: translate(2px, 2px);
+        border-color: #c4c4c4;
+        box-shadow: 6px 6px 0px 0px rgba(196, 196, 196, 1);
+    }
+
+    body.sidebar-minimized .slice-panel {
+        left: 20px;
+    }
+
+    @media (max-width: 1024px) {
+        .slice-panel {
+            left: 20px;
+        }
+    }
+
+    .slice-panel .form-group {
+        margin-bottom: 15px;
+    }
+
+    .slice-panel .form-group label {
+        display: block;
+        font-size: 0.8rem;
+        color: #888;
+        margin-bottom: 6px;
+        font-weight: 500;
+    }
+
+    .slice-panel .form-group select {
+        width: 100%;
+        padding: 10px 12px;
+        background: #1a1a1a;
+        border: 2px solid #333;
+        border-radius: 8px;
+        color: #fff;
+        font-size: 0.85rem;
+        font-family: inherit;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .slice-panel .form-group select:hover {
+        border-color: #444;
+    }
+
+    .slice-panel .form-group select:focus {
+        outline: none;
+        border-color: #ff931c;
+    }
+
+    .slice-panel .form-group select option {
+        background: #212121;
+        color: #fff;
+    }
+
+    .slice-btn {
+        width: 100%;
+        padding: 12px;
+        background: #ff931c;
+        color: #000;
+        border: 3px solid #000;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 4px 4px 0px 0px rgba(0, 0, 0, 1);
+        font-family: inherit;
+    }
+
+    .slice-btn:hover:not(:disabled) {
+        transform: translate(-2px, -2px);
+        box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 1);
+    }
+
+    .slice-btn:active:not(:disabled) {
+        transform: translate(2px, 2px);
+        box-shadow: 2px 2px 0px 0px rgba(0, 0, 0, 1);
+    }
+
+    .slice-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    /* Viewer Overlays */
+    .drop-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 147, 28, 0.15);
+        border: 4px dashed #ff931c;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #ff931c;
+        pointer-events: none;
+        z-index: 200;
+    }
+
+    .drop-overlay.active {
+        display: flex;
+    }
+
+    .viewer-loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(26, 26, 26, 0.9);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        z-index: 300;
+    }
+
+    .viewer-loading-overlay.active {
+        display: flex;
+    }
+
+    .spinner {
+        width: 50px;
+        height: 50px;
+        border: 4px solid #333;
+        border-top-color: #ff931c;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    .viewer-loading-text {
+        margin-top: 15px;
+        color: #888;
+    }
+
+    .error-message {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #8b0000;
+        color: #fff;
+        padding: 12px 24px;
+        border-radius: 10px;
+        border: 3px solid #000;
+        box-shadow: 4px 4px 0px 0px rgba(0, 0, 0, 1);
+        display: none;
+        font-weight: 500;
+        z-index: 150;
+    }
+
+    .error-message.visible {
+        display: block;
+    }
+
+    .hint {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: #555;
+        font-size: 0.85rem;
+        z-index: 50;
+    }
+
+    .hint.hidden {
+        display: none;
+    }
+
+    /* Footer adjustment for viewer page */
+    .footer {
+        position: fixed;
+        bottom: 0;
+        left: 260px;
+        right: 0;
+        z-index: 100;
+        transition: left 0.3s ease;
+    }
+
+    body.sidebar-minimized .footer {
+        left: 60px;
+    }
+
+    @media (max-width: 768px) {
+        .footer {
+            left: 0;
+        }
+        body.sidebar-minimized .footer {
+            left: 0;
+        }
+    }
+
+    /* Hide mobile nav on desktop */
+    @media (min-width: 1025px) {
+        .mobile-nav {
+            display: none;
+        }
     }
   </style>
 </head>
 <body>
-<ul class="background">
-   <li></li>
-   <li></li>
-   <li></li>
-   <li></li>
-   <li></li>
-   <li></li>
-   <li></li>
-   <li></li>
-   <li></li>
-   <li></li>
-</ul>
+  <!-- Animated Background -->
+  <ul class="background">
+     <li></li>
+     <li></li>
+     <li></li>
+     <li></li>
+     <li></li>
+     <li></li>
+     <li></li>
+     <li></li>
+     <li></li>
+     <li></li>
+  </ul>
 
   {% include "includes/sidebar.html" %}
 
@@ -193,15 +623,7 @@
     </div>
   </nav>
 
-  <!-- Global Drag Overlay -->
-  <div class="global-drag-overlay" id="globalDragOverlay">
-    <div class="global-drag-message">
-      <h3>Drop to Select File</h3>
-      <p>Release file to select it for upload</p>
-    </div>
-  </div>
-
-  <!-- Loading Overlay -->
+  <!-- Loading Overlay with Brrr animation -->
   <div class="loading-overlay" id="loadingOverlay">
     <div class="loading-content">
       <div class="loading-spinner"></div>
@@ -211,202 +633,999 @@
     </div>
   </div>
 
-  <div class="slice-card">
-    <h1>Slice Your File</h1>
+  <!-- 3D Viewer Container -->
+  <div class="viewer-container">
+    <div id="viewer"></div>
 
-    <div class="warning-banner">
-      <p class="warning-text">Beta Software</p>
-    </div>
+    <!-- Step 1: Upload Card -->
+    <div class="controls-panel">
+      <h2><span class="step-number">1.</span> Upload 3D Model</h2>
 
-    <form id="sliceForm" enctype="multipart/form-data">
-      <div class="form-group">
-        <label for="file">Drop file anywhere or select:</label>
-        <input type="file" name="file" id="file" accept=".stl,.3mf,.obj,.step,.stp" required>
-        <p class="form-hint">STL, 3MF, OBJ, STEP/STP (max 21MB)</p>
-        <p class="file-error" id="fileError"></p>
+      <label class="file-input-label" for="file-input">
+        Drop STL/3MF or click to upload
+      </label>
+      <input type="file" id="file-input" class="viewer-file-input" accept=".stl,.3mf,.obj,.step,.stp">
+
+      <div class="control-group">
+        <label>View</label>
+        <div class="view-buttons">
+          <button class="viewer-btn" onclick="viewer.viewIsometric()">Iso</button>
+          <button class="viewer-btn" onclick="viewer.viewFromTop()">Top</button>
+          <button class="viewer-btn" onclick="viewer.viewFromFront()">Front</button>
+          <button class="viewer-btn" onclick="viewer.viewFromSide()">Side</button>
+        </div>
       </div>
 
+      <div class="control-group">
+        <button class="reset-btn" onclick="viewer.resetView()">Reset View</button>
+      </div>
+
+      <div class="control-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="wireframe-toggle" onchange="viewer.setWireframe(this.checked)">
+          <span class="checkbox-custom"></span>
+          <span>Wireframe</span>
+        </label>
+      </div>
+
+      <div class="control-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="rotate-toggle" onchange="viewer.setAutoRotate(this.checked)">
+          <span class="checkbox-custom"></span>
+          <span>Auto-rotate</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Step 2: Slice Card -->
+    <div class="slice-panel" id="slice-panel">
+      <h3><span class="step-number">2.</span> Slice Model & Get Quote</h3>
+
       <div class="form-group">
-        <label for="quality">Print Quality:</label>
-        <select name="quality" id="quality" required>
+        <label for="quality">Print Quality</label>
+        <select id="quality" name="quality">
           {% for quality in json_dict.keys() %}
             <option value="{{ quality }}"{% if '0.2' in quality and 'standard' in quality.lower() %} selected{% endif %}>{{ quality }}</option>
           {% endfor %}
         </select>
-        <p class="form-hint">Layer height and detail level</p>
       </div>
 
       <div class="form-group">
-        <label for="filament_type">Filament Type:</label>
-        <select name="filament_type" id="filament_type" required>
+        <label for="filament_type">Filament Type</label>
+        <select id="filament_type" name="filament_type">
           <option value="PLA">PLA</option>
           <option value="PETG">PETG</option>
         </select>
-        <p class="form-hint">Material for your print</p>
       </div>
 
-      <button type="submit" class="submit-btn" id="submitBtn">
-        Slice!
-      </button>
-    </form>
-  </div>
+      <button class="slice-btn" id="slice-btn" disabled>Get Instant Quote</button>
+    </div>
 
-  <footer class="footer">
-    <div class="footer-content">
-      <p>POD21 - The decentralized 3D printing network</p>
-      <div class="footer-social">
-        <a href="https://github.com/gobrrrme/Pod21" target="_blank" rel="noopener" class="social-link" title="GitHub">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-        </a>
-        <a href="https://njump.me/bot@pod21.com" target="_blank" rel="noopener" class="social-link" title="Nostr">
-          <svg viewBox="0 0 256 256" fill="currentColor"><path d="M172.77 67.28C162.9 59.73 150.21 55 137 55c-35.29 0-64 28.71-64 64 0 8.28 1.59 16.19 4.46 23.46L60.19 185.2c-4.11 10.09.69 21.61 10.78 25.72l.15.06c10.1 4.1 21.61-.7 25.71-10.79l16.96-41.64c8.21 4.87 17.74 7.68 27.93 7.68 30.3 0 55-24.7 55-55 0-19.79-10.49-37.17-26.23-46.87l17.51-43c4.1-10.09-.7-21.61-10.79-25.71l-.15-.06c-10.1-4.11-21.61.69-25.72 10.78l-17.71 43.49c3.09-.24 6.22-.36 9.39-.36zm-35.77 83c-14.34 0-26-11.66-26-26s11.66-26 26-26 26 11.66 26 26-11.66 26-26 26z"/></svg>
-        </a>
-        <a href="https://x.com/Printer_Gobrrr" target="_blank" rel="noopener" class="social-link" title="X">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-        </a>
-        <a href="https://gobrrr.me" target="_blank" rel="noopener" class="social-link" title="gobrrr.me">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-        </a>
+    <!-- Model Info Card -->
+    <div class="stats-panel" id="stats-panel">
+      <h3>Model Info</h3>
+      <div class="stat-row">
+        <span class="stat-label">Size X</span>
+        <span class="stat-value" id="stat-x">-</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Size Y</span>
+        <span class="stat-value" id="stat-y">-</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Size Z</span>
+        <span class="stat-value" id="stat-z">-</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Triangles</span>
+        <span class="stat-value" id="stat-triangles">-</span>
       </div>
     </div>
-  </footer>
 
-<script>
-    const allowedExtensions = ['.stl', '.3mf', '.obj', '.step', '.stp'];
-    const maxFileSize = 21 * 1024 * 1024; // 21MB
-    let brrrInterval;
+    <div class="drop-overlay" id="drop-overlay">Drop file here</div>
+    <div class="viewer-loading-overlay" id="viewer-loading-overlay">
+      <div class="spinner"></div>
+      <div class="viewer-loading-text">Loading model...</div>
+    </div>
+    <div class="error-message" id="error-message"></div>
+    <div class="hint" id="hint">Drag to rotate | Scroll to zoom | Right-drag to pan</div>
+  </div>
 
-    // Drag and drop
-    function initDragAndDrop() {
-      const fileInput = document.getElementById('file');
-      const globalDragOverlay = document.getElementById('globalDragOverlay');
+  <!-- Three.js from CDN -->
+  <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
+  <!-- JSZip for 3MF files -->
+  <script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
 
-      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-        document.body.addEventListener(eventName, e => {
-          e.preventDefault();
-          e.stopPropagation();
-        }, false);
+  <!-- OrbitControls inline -->
+  <script>
+  THREE.OrbitControls = function(camera, domElement) {
+      this.camera = camera;
+      this.domElement = domElement;
+      this.target = new THREE.Vector3();
+
+      this.enableDamping = false;
+      this.dampingFactor = 0.05;
+      this.enableZoom = true;
+      this.zoomSpeed = 1.0;
+      this.enableRotate = true;
+      this.rotateSpeed = 1.0;
+      this.enablePan = true;
+      this.panSpeed = 1.0;
+      this.minDistance = 0;
+      this.maxDistance = Infinity;
+      this.minPolarAngle = 0;
+      this.maxPolarAngle = Math.PI;
+      this.autoRotate = false;
+      this.autoRotateSpeed = 2.0;
+
+      const scope = this;
+      const STATE = { NONE: -1, ROTATE: 0, DOLLY: 1, PAN: 2 };
+      let state = STATE.NONE;
+
+      const spherical = new THREE.Spherical();
+      const sphericalDelta = new THREE.Spherical();
+      let scale = 1;
+      const panOffset = new THREE.Vector3();
+
+      const rotateStart = new THREE.Vector2();
+      const rotateEnd = new THREE.Vector2();
+      const rotateDelta = new THREE.Vector2();
+
+      const panStart = new THREE.Vector2();
+      const panEnd = new THREE.Vector2();
+      const panDelta = new THREE.Vector2();
+
+      const dollyStart = new THREE.Vector2();
+      const dollyEnd = new THREE.Vector2();
+      const dollyDelta = new THREE.Vector2();
+
+      function getZoomScale() {
+          return Math.pow(0.95, scope.zoomSpeed);
+      }
+
+      function rotateLeft(angle) {
+          sphericalDelta.theta -= angle;
+      }
+
+      function rotateUp(angle) {
+          sphericalDelta.phi -= angle;
+      }
+
+      const panLeft = (function() {
+          const v = new THREE.Vector3();
+          return function(distance, objectMatrix) {
+              v.setFromMatrixColumn(objectMatrix, 0);
+              v.multiplyScalar(-distance);
+              panOffset.add(v);
+          };
+      })();
+
+      const panUp = (function() {
+          const v = new THREE.Vector3();
+          return function(distance, objectMatrix) {
+              v.setFromMatrixColumn(objectMatrix, 1);
+              v.multiplyScalar(distance);
+              panOffset.add(v);
+          };
+      })();
+
+      const pan = (function() {
+          const offset = new THREE.Vector3();
+          return function(deltaX, deltaY) {
+              const element = scope.domElement;
+              const position = scope.camera.position;
+              offset.copy(position).sub(scope.target);
+              let targetDistance = offset.length();
+              targetDistance *= Math.tan((scope.camera.fov / 2) * Math.PI / 180.0);
+              panLeft(2 * deltaX * targetDistance / element.clientHeight, scope.camera.matrix);
+              panUp(2 * deltaY * targetDistance / element.clientHeight, scope.camera.matrix);
+          };
+      })();
+
+      function dollyIn(dollyScale) {
+          scale /= dollyScale;
+      }
+
+      function dollyOut(dollyScale) {
+          scale *= dollyScale;
+      }
+
+      function handleMouseDownRotate(event) {
+          rotateStart.set(event.clientX, event.clientY);
+      }
+
+      function handleMouseDownDolly(event) {
+          dollyStart.set(event.clientX, event.clientY);
+      }
+
+      function handleMouseDownPan(event) {
+          panStart.set(event.clientX, event.clientY);
+      }
+
+      function handleMouseMoveRotate(event) {
+          rotateEnd.set(event.clientX, event.clientY);
+          rotateDelta.subVectors(rotateEnd, rotateStart).multiplyScalar(scope.rotateSpeed);
+          const element = scope.domElement;
+          rotateLeft(2 * Math.PI * rotateDelta.x / element.clientHeight);
+          rotateUp(2 * Math.PI * rotateDelta.y / element.clientHeight);
+          rotateStart.copy(rotateEnd);
+          scope.update();
+      }
+
+      function handleMouseMoveDolly(event) {
+          dollyEnd.set(event.clientX, event.clientY);
+          dollyDelta.subVectors(dollyEnd, dollyStart);
+          if (dollyDelta.y > 0) {
+              dollyIn(getZoomScale());
+          } else if (dollyDelta.y < 0) {
+              dollyOut(getZoomScale());
+          }
+          dollyStart.copy(dollyEnd);
+          scope.update();
+      }
+
+      function handleMouseMovePan(event) {
+          panEnd.set(event.clientX, event.clientY);
+          panDelta.subVectors(panEnd, panStart).multiplyScalar(scope.panSpeed);
+          pan(panDelta.x, panDelta.y);
+          panStart.copy(panEnd);
+          scope.update();
+      }
+
+      function handleMouseWheel(event) {
+          if (event.deltaY < 0) {
+              dollyOut(getZoomScale());
+          } else if (event.deltaY > 0) {
+              dollyIn(getZoomScale());
+          }
+          scope.update();
+      }
+
+      function onMouseDown(event) {
+          event.preventDefault();
+          switch (event.button) {
+              case 0:
+                  state = STATE.ROTATE;
+                  handleMouseDownRotate(event);
+                  break;
+              case 1:
+                  state = STATE.DOLLY;
+                  handleMouseDownDolly(event);
+                  break;
+              case 2:
+                  state = STATE.PAN;
+                  handleMouseDownPan(event);
+                  break;
+          }
+          if (state !== STATE.NONE) {
+              document.addEventListener('mousemove', onMouseMove);
+              document.addEventListener('mouseup', onMouseUp);
+          }
+      }
+
+      function onMouseMove(event) {
+          event.preventDefault();
+          switch (state) {
+              case STATE.ROTATE:
+                  handleMouseMoveRotate(event);
+                  break;
+              case STATE.DOLLY:
+                  handleMouseMoveDolly(event);
+                  break;
+              case STATE.PAN:
+                  handleMouseMovePan(event);
+                  break;
+          }
+      }
+
+      function onMouseUp() {
+          document.removeEventListener('mousemove', onMouseMove);
+          document.removeEventListener('mouseup', onMouseUp);
+          state = STATE.NONE;
+      }
+
+      function onMouseWheel(event) {
+          event.preventDefault();
+          handleMouseWheel(event);
+      }
+
+      function onContextMenu(event) {
+          event.preventDefault();
+      }
+
+      let touchStartDistance = 0;
+
+      function onTouchStart(event) {
+          event.preventDefault();
+          if (event.touches.length === 1) {
+              state = STATE.ROTATE;
+              rotateStart.set(event.touches[0].pageX, event.touches[0].pageY);
+          } else if (event.touches.length === 2) {
+              state = STATE.DOLLY;
+              const dx = event.touches[0].pageX - event.touches[1].pageX;
+              const dy = event.touches[0].pageY - event.touches[1].pageY;
+              touchStartDistance = Math.sqrt(dx * dx + dy * dy);
+          }
+      }
+
+      function onTouchMove(event) {
+          event.preventDefault();
+          if (event.touches.length === 1 && state === STATE.ROTATE) {
+              rotateEnd.set(event.touches[0].pageX, event.touches[0].pageY);
+              rotateDelta.subVectors(rotateEnd, rotateStart).multiplyScalar(scope.rotateSpeed);
+              const element = scope.domElement;
+              rotateLeft(2 * Math.PI * rotateDelta.x / element.clientHeight);
+              rotateUp(2 * Math.PI * rotateDelta.y / element.clientHeight);
+              rotateStart.copy(rotateEnd);
+          } else if (event.touches.length === 2 && state === STATE.DOLLY) {
+              const dx = event.touches[0].pageX - event.touches[1].pageX;
+              const dy = event.touches[0].pageY - event.touches[1].pageY;
+              const distance = Math.sqrt(dx * dx + dy * dy);
+              if (distance > touchStartDistance) {
+                  dollyOut(getZoomScale());
+              } else if (distance < touchStartDistance) {
+                  dollyIn(getZoomScale());
+              }
+              touchStartDistance = distance;
+          }
+          scope.update();
+      }
+
+      function onTouchEnd() {
+          state = STATE.NONE;
+      }
+
+      this.domElement.addEventListener('contextmenu', onContextMenu);
+      this.domElement.addEventListener('mousedown', onMouseDown);
+      this.domElement.addEventListener('wheel', onMouseWheel, { passive: false });
+      this.domElement.addEventListener('touchstart', onTouchStart, { passive: false });
+      this.domElement.addEventListener('touchmove', onTouchMove, { passive: false });
+      this.domElement.addEventListener('touchend', onTouchEnd);
+
+      this.update = function() {
+          const offset = new THREE.Vector3();
+          const quat = new THREE.Quaternion().setFromUnitVectors(camera.up, new THREE.Vector3(0, 1, 0));
+          const quatInverse = quat.clone().invert();
+          const lastPosition = new THREE.Vector3();
+
+          return function() {
+              const position = scope.camera.position;
+              offset.copy(position).sub(scope.target);
+              offset.applyQuaternion(quat);
+              spherical.setFromVector3(offset);
+
+              if (scope.autoRotate && state === STATE.NONE) {
+                  rotateLeft(2 * Math.PI / 60 / 60 * scope.autoRotateSpeed);
+              }
+
+              spherical.theta += sphericalDelta.theta;
+              spherical.phi += sphericalDelta.phi;
+              spherical.phi = Math.max(scope.minPolarAngle, Math.min(scope.maxPolarAngle, spherical.phi));
+              spherical.makeSafe();
+              spherical.radius *= scale;
+              spherical.radius = Math.max(scope.minDistance, Math.min(scope.maxDistance, spherical.radius));
+              scope.target.add(panOffset);
+
+              offset.setFromSpherical(spherical);
+              offset.applyQuaternion(quatInverse);
+              position.copy(scope.target).add(offset);
+              scope.camera.lookAt(scope.target);
+
+              if (scope.enableDamping) {
+                  sphericalDelta.theta *= (1 - scope.dampingFactor);
+                  sphericalDelta.phi *= (1 - scope.dampingFactor);
+              } else {
+                  sphericalDelta.set(0, 0, 0);
+              }
+
+              scale = 1;
+              panOffset.set(0, 0, 0);
+              lastPosition.copy(position);
+              return false;
+          };
+      }();
+
+      this.update();
+  };
+  </script>
+
+  <script>
+  class ModelViewer {
+      constructor(containerId) {
+          this.container = document.getElementById(containerId);
+          if (!this.container) {
+              console.error('Container not found:', containerId);
+              return;
+          }
+
+          this.model = null;
+          this.originalDimensions = null;
+          this.currentFile = null;
+
+          this.init();
+          this.animate();
+          this.setupDragDrop();
+          this.setupFileInput();
+      }
+
+      init() {
+          const width = this.container.clientWidth;
+          const height = this.container.clientHeight;
+
+          this.scene = new THREE.Scene();
+          this.scene.background = new THREE.Color(0x1a1a1a);
+
+          this.camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 2000);
+          this.camera.position.set(100, 100, 100);
+
+          this.renderer = new THREE.WebGLRenderer({ antialias: true });
+          this.renderer.setSize(width, height);
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+          this.renderer.shadowMap.enabled = true;
+          this.container.appendChild(this.renderer.domElement);
+
+          this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+          this.controls.enableDamping = true;
+          this.controls.dampingFactor = 0.1;
+          this.controls.minDistance = 10;
+          this.controls.maxDistance = 1000;
+
+          const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+          this.scene.add(ambientLight);
+
+          const mainLight = new THREE.DirectionalLight(0xffffff, 0.8);
+          mainLight.position.set(100, 200, 100);
+          mainLight.castShadow = true;
+          this.scene.add(mainLight);
+
+          const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
+          fillLight.position.set(-100, 50, -100);
+          this.scene.add(fillLight);
+
+          const gridHelper = new THREE.GridHelper(200, 20, 0x333333, 0x222222);
+          this.scene.add(gridHelper);
+
+          window.addEventListener('resize', () => this.onResize());
+      }
+
+      setupDragDrop() {
+          const container = this.container;
+          const overlay = document.getElementById('drop-overlay');
+
+          container.addEventListener('dragover', (e) => {
+              e.preventDefault();
+              overlay.classList.add('active');
+          });
+
+          container.addEventListener('dragleave', (e) => {
+              e.preventDefault();
+              overlay.classList.remove('active');
+          });
+
+          container.addEventListener('drop', (e) => {
+              e.preventDefault();
+              overlay.classList.remove('active');
+              const file = e.dataTransfer.files[0];
+              if (file) this.loadFile(file);
+          });
+      }
+
+      setupFileInput() {
+          const input = document.getElementById('file-input');
+          input.addEventListener('change', (e) => {
+              const file = e.target.files[0];
+              if (file) this.loadFile(file);
+          });
+      }
+
+      showLoading(show) {
+          const overlay = document.getElementById('viewer-loading-overlay');
+          if (show) {
+              overlay.classList.add('active');
+          } else {
+              overlay.classList.remove('active');
+          }
+      }
+
+      showError(message) {
+          const el = document.getElementById('error-message');
+          el.textContent = message;
+          el.classList.add('visible');
+          setTimeout(() => el.classList.remove('visible'), 5000);
+      }
+
+      async loadFile(file) {
+          const ext = file.name.split('.').pop().toLowerCase();
+          this.showLoading(true);
+          document.getElementById('hint').classList.add('hidden');
+          this.currentFile = file;
+
+          try {
+              if (ext === 'stl') {
+                  await this.loadSTL(file);
+              } else if (ext === '3mf') {
+                  await this.load3MF(file);
+              } else if (['obj', 'step', 'stp'].includes(ext)) {
+                  // Can't preview these formats, but still allow slicing
+                  this.showError('Preview not available for ' + ext.toUpperCase() + ' files, but you can still slice');
+                  this.clearModel();
+              } else {
+                  throw new Error('Unsupported format: ' + ext);
+              }
+              // Enable slice button when file is loaded
+              document.getElementById('slice-btn').disabled = false;
+          } catch (err) {
+              console.error('Load error:', err);
+              this.showError('Failed to load: ' + err.message);
+          } finally {
+              this.showLoading(false);
+          }
+      }
+
+      clearModel() {
+          if (this.model) {
+              this.scene.remove(this.model);
+              this.model.geometry.dispose();
+              this.model.material.dispose();
+              this.model = null;
+          }
+          document.getElementById('stat-x').textContent = '-';
+          document.getElementById('stat-y').textContent = '-';
+          document.getElementById('stat-z').textContent = '-';
+          document.getElementById('stat-triangles').textContent = '-';
+      }
+
+      loadSTL(file) {
+          return new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                  try {
+                      const geometry = this.parseSTL(e.target.result);
+                      geometry.rotateX(-Math.PI / 2);
+                      this.displayModel(geometry);
+                      resolve();
+                  } catch (err) {
+                      reject(err);
+                  }
+              };
+              reader.onerror = () => reject(new Error('Failed to read file'));
+              reader.readAsArrayBuffer(file);
+          });
+      }
+
+      parseSTL(buffer) {
+          const view = new DataView(buffer);
+          const isBinary = (() => {
+              const faceSize = 50;
+              const nFaces = view.getUint32(80, true);
+              const expectedSize = 84 + nFaces * faceSize;
+              return Math.abs(expectedSize - buffer.byteLength) < 10;
+          })();
+
+          if (isBinary) {
+              return this.parseSTLBinary(view);
+          } else {
+              return this.parseSTLAscii(buffer);
+          }
+      }
+
+      parseSTLBinary(view) {
+          const faces = view.getUint32(80, true);
+          const geometry = new THREE.BufferGeometry();
+          const vertices = new Float32Array(faces * 9);
+          const normals = new Float32Array(faces * 9);
+
+          let offset = 84;
+          for (let i = 0; i < faces; i++) {
+              const nx = view.getFloat32(offset, true);
+              const ny = view.getFloat32(offset + 4, true);
+              const nz = view.getFloat32(offset + 8, true);
+              offset += 12;
+
+              for (let j = 0; j < 3; j++) {
+                  const idx = i * 9 + j * 3;
+                  vertices[idx] = view.getFloat32(offset, true);
+                  vertices[idx + 1] = view.getFloat32(offset + 4, true);
+                  vertices[idx + 2] = view.getFloat32(offset + 8, true);
+                  normals[idx] = nx;
+                  normals[idx + 1] = ny;
+                  normals[idx + 2] = nz;
+                  offset += 12;
+              }
+              offset += 2;
+          }
+
+          geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+          geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+          return geometry;
+      }
+
+      parseSTLAscii(buffer) {
+          const text = new TextDecoder().decode(buffer);
+          const geometry = new THREE.BufferGeometry();
+          const vertices = [];
+          const normals = [];
+
+          const facePattern = /facet\s+normal\s+([\d.e+-]+)\s+([\d.e+-]+)\s+([\d.e+-]+)\s+outer\s+loop\s+vertex\s+([\d.e+-]+)\s+([\d.e+-]+)\s+([\d.e+-]+)\s+vertex\s+([\d.e+-]+)\s+([\d.e+-]+)\s+([\d.e+-]+)\s+vertex\s+([\d.e+-]+)\s+([\d.e+-]+)\s+([\d.e+-]+)\s+endloop\s+endfacet/gi;
+
+          let match;
+          while ((match = facePattern.exec(text)) !== null) {
+              const nx = parseFloat(match[1]);
+              const ny = parseFloat(match[2]);
+              const nz = parseFloat(match[3]);
+
+              for (let i = 0; i < 3; i++) {
+                  vertices.push(
+                      parseFloat(match[4 + i * 3]),
+                      parseFloat(match[5 + i * 3]),
+                      parseFloat(match[6 + i * 3])
+                  );
+                  normals.push(nx, ny, nz);
+              }
+          }
+
+          geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+          geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+          return geometry;
+      }
+
+      async load3MF(file) {
+          const buffer = await file.arrayBuffer();
+          const files = await this.unzip3MF(buffer);
+
+          const modelFiles = [];
+          for (const [name, content] of Object.entries(files)) {
+              if (name.toLowerCase().endsWith('.model')) {
+                  modelFiles.push({ name, content });
+              }
+          }
+
+          if (modelFiles.length === 0) {
+              throw new Error('No .model files found in 3MF');
+          }
+
+          const allVertexArrays = [];
+          let totalLength = 0;
+
+          for (const modelFile of modelFiles) {
+              const vertexData = this.parse3MFModel(modelFile.content);
+              if (vertexData.length > 0) {
+                  allVertexArrays.push(vertexData);
+                  totalLength += vertexData.length;
+              }
+          }
+
+          if (totalLength === 0) {
+              throw new Error('No geometry found in 3MF');
+          }
+
+          let allVertices;
+          if (allVertexArrays.length === 1) {
+              allVertices = allVertexArrays[0];
+          } else {
+              allVertices = new Float32Array(totalLength);
+              let offset = 0;
+              for (const arr of allVertexArrays) {
+                  allVertices.set(arr, offset);
+                  offset += arr.length;
+              }
+          }
+
+          const geometry = new THREE.BufferGeometry();
+          geometry.setAttribute('position', new THREE.BufferAttribute(allVertices, 3));
+          geometry.computeVertexNormals();
+
+          geometry.rotateX(Math.PI / 2);
+          geometry.rotateY(Math.PI / 2);
+
+          this.displayModel(geometry);
+      }
+
+      async unzip3MF(buffer) {
+          const zip = await JSZip.loadAsync(buffer);
+          const files = {};
+
+          for (const fileName of Object.keys(zip.files)) {
+              const file = zip.files[fileName];
+              if (!file.dir) {
+                  try {
+                      const content = await file.async('string');
+                      files[fileName] = content;
+                  } catch (e) {
+                      console.warn('Failed to extract:', fileName);
+                  }
+              }
+          }
+
+          return files;
+      }
+
+      parse3MFModel(xml) {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(xml, 'application/xml');
+
+          const parseError = doc.querySelector('parsererror');
+          if (parseError) return [];
+
+          const meshArrays = [];
+          const namespaces = [
+              'http://schemas.microsoft.com/3dmanufacturing/core/2015/02',
+              'http://schemas.microsoft.com/3dmanufacturing/2013/01',
+              null
+          ];
+
+          let meshes = [];
+
+          for (const ns of namespaces) {
+              if (ns) {
+                  meshes = doc.getElementsByTagNameNS(ns, 'mesh');
+              } else {
+                  meshes = doc.getElementsByTagName('mesh');
+              }
+              if (meshes.length > 0) break;
+          }
+
+          if (meshes.length === 0) {
+              const allElements = doc.getElementsByTagName('*');
+              meshes = [];
+              for (const el of allElements) {
+                  if (el.localName === 'mesh') meshes.push(el);
+              }
+          }
+
+          for (const mesh of meshes) {
+              let verticesEl = null;
+              let trianglesEl = null;
+
+              for (const child of mesh.children) {
+                  if (child.localName === 'vertices') verticesEl = child;
+                  if (child.localName === 'triangles') trianglesEl = child;
+              }
+
+              if (!verticesEl || !trianglesEl) continue;
+
+              const vertexList = [];
+              for (const child of verticesEl.children) {
+                  if (child.localName === 'vertex') {
+                      vertexList.push(
+                          parseFloat(child.getAttribute('x')) || 0,
+                          parseFloat(child.getAttribute('y')) || 0,
+                          parseFloat(child.getAttribute('z')) || 0
+                      );
+                  }
+              }
+
+              const triangleEls = [];
+              for (const child of trianglesEl.children) {
+                  if (child.localName === 'triangle') triangleEls.push(child);
+              }
+
+              const meshVertices = new Float32Array(triangleEls.length * 9);
+              let idx = 0;
+
+              for (const t of triangleEls) {
+                  const v1 = parseInt(t.getAttribute('v1')) * 3;
+                  const v2 = parseInt(t.getAttribute('v2')) * 3;
+                  const v3 = parseInt(t.getAttribute('v3')) * 3;
+
+                  meshVertices[idx++] = vertexList[v1];
+                  meshVertices[idx++] = vertexList[v1 + 1];
+                  meshVertices[idx++] = vertexList[v1 + 2];
+                  meshVertices[idx++] = vertexList[v2];
+                  meshVertices[idx++] = vertexList[v2 + 1];
+                  meshVertices[idx++] = vertexList[v2 + 2];
+                  meshVertices[idx++] = vertexList[v3];
+                  meshVertices[idx++] = vertexList[v3 + 1];
+                  meshVertices[idx++] = vertexList[v3 + 2];
+              }
+
+              meshArrays.push(meshVertices);
+          }
+
+          if (meshArrays.length === 0) return new Float32Array(0);
+          if (meshArrays.length === 1) return meshArrays[0];
+
+          const totalLen = meshArrays.reduce((sum, arr) => sum + arr.length, 0);
+          const combined = new Float32Array(totalLen);
+          let offset = 0;
+          for (const arr of meshArrays) {
+              combined.set(arr, offset);
+              offset += arr.length;
+          }
+          return combined;
+      }
+
+      displayModel(geometry) {
+          if (this.model) {
+              this.scene.remove(this.model);
+              this.model.geometry.dispose();
+              this.model.material.dispose();
+          }
+
+          if (!geometry.attributes.normal) {
+              geometry.computeVertexNormals();
+          }
+
+          geometry.computeBoundingBox();
+          const box = geometry.boundingBox;
+          const center = new THREE.Vector3();
+          box.getCenter(center);
+          geometry.translate(-center.x, -center.y, -center.z);
+
+          geometry.computeBoundingBox();
+          const size = new THREE.Vector3();
+          geometry.boundingBox.getSize(size);
+
+          this.originalDimensions = { x: size.x, y: size.y, z: size.z };
+
+          const material = new THREE.MeshPhongMaterial({
+              color: 0xcccccc,
+              specular: 0x222222,
+              shininess: 30,
+              flatShading: false
+          });
+
+          this.model = new THREE.Mesh(geometry, material);
+          this.model.castShadow = true;
+          this.model.receiveShadow = true;
+          this.model.position.y = size.y / 2;
+
+          this.scene.add(this.model);
+          this.fitCameraToModel(size);
+          this.updateStats(geometry);
+      }
+
+      fitCameraToModel(size) {
+          const maxDim = Math.max(size.x, size.y, size.z);
+          const fov = this.camera.fov * (Math.PI / 180);
+          let cameraDistance = (maxDim / 2) / Math.tan(fov / 2);
+          cameraDistance *= 2.5;
+
+          const angle = Math.PI / 4;
+          this.camera.position.set(
+              cameraDistance * Math.sin(angle),
+              cameraDistance * 0.7,
+              cameraDistance * Math.cos(angle)
+          );
+
+          this.controls.target.set(0, size.y / 2, 0);
+          this.controls.update();
+      }
+
+      updateStats(geometry) {
+          const dim = this.originalDimensions;
+          document.getElementById('stat-x').textContent = dim.x.toFixed(1) + ' mm';
+          document.getElementById('stat-y').textContent = dim.y.toFixed(1) + ' mm';
+          document.getElementById('stat-z').textContent = dim.z.toFixed(1) + ' mm';
+
+          const triangles = geometry.attributes.position.count / 3;
+          document.getElementById('stat-triangles').textContent = triangles.toLocaleString();
+      }
+
+      setWireframe(enabled) {
+          if (this.model) this.model.material.wireframe = enabled;
+      }
+
+      setAutoRotate(enabled) {
+          this.controls.autoRotate = enabled;
+      }
+
+      resetView() {
+          if (this.model && this.originalDimensions) {
+              this.fitCameraToModel(this.originalDimensions);
+          }
+      }
+
+      viewFromTop() { this.animateCameraTo(0, 200, 0.1); }
+      viewFromFront() { this.animateCameraTo(0, 50, 200); }
+      viewFromSide() { this.animateCameraTo(200, 50, 0); }
+      viewIsometric() { this.animateCameraTo(150, 150, 150); }
+
+      animateCameraTo(x, y, z) {
+          const start = this.camera.position.clone();
+          const end = new THREE.Vector3(x, y, z);
+          const startTime = performance.now();
+          const duration = 400;
+
+          const animate = () => {
+              const elapsed = performance.now() - startTime;
+              const t = Math.min(elapsed / duration, 1);
+              const eased = 1 - Math.pow(1 - t, 3);
+
+              this.camera.position.lerpVectors(start, end, eased);
+              this.camera.lookAt(this.controls.target);
+
+              if (t < 1) requestAnimationFrame(animate);
+          };
+          animate();
+      }
+
+      onResize() {
+          const width = this.container.clientWidth;
+          const height = this.container.clientHeight;
+
+          this.camera.aspect = width / height;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(width, height);
+      }
+
+      animate() {
+          requestAnimationFrame(() => this.animate());
+          this.controls.update();
+          this.renderer.render(this.scene, this.camera);
+      }
+  }
+
+  let viewer;
+  let brrrInterval;
+
+  document.addEventListener('DOMContentLoaded', () => {
+      viewer = new ModelViewer('viewer');
+
+      // Slice button click handler
+      document.getElementById('slice-btn').addEventListener('click', async () => {
+          const fileInput = document.getElementById('file-input');
+          if (!fileInput.files[0]) {
+              viewer.showError('Please upload a file first');
+              return;
+          }
+
+          showLoadingScreen();
+
+          const formData = new FormData();
+          formData.append('file', fileInput.files[0]);
+          formData.append('quality', document.getElementById('quality').value);
+          formData.append('filament_type', document.getElementById('filament_type').value);
+
+          try {
+              const response = await fetch('/price', {
+                  method: 'POST',
+                  body: formData,
+                  redirect: 'follow'
+              });
+
+              const finalUrl = response.url;
+              const html = await response.text();
+
+              hideLoadingScreen();
+
+              if (html.includes('<!DOCTYPE html>') || html.includes('<html')) {
+                  if (finalUrl && finalUrl !== window.location.href) {
+                      window.history.pushState({}, '', finalUrl);
+                  }
+                  document.documentElement.innerHTML = html;
+                  // Re-run scripts
+                  const scripts = document.querySelectorAll('script');
+                  scripts.forEach(script => {
+                      const newScript = document.createElement('script');
+                      if (script.src) {
+                          newScript.src = script.src;
+                      } else {
+                          newScript.textContent = script.textContent;
+                      }
+                      if (script.type) newScript.type = script.type;
+                      script.parentNode.removeChild(script);
+                      document.body.appendChild(newScript);
+                  });
+              } else {
+                  viewer.showError('Error: ' + html);
+              }
+          } catch (error) {
+              hideLoadingScreen();
+              viewer.showError('Error: ' + error.message);
+              console.error('Error:', error);
+          }
       });
+  });
 
-      ['dragenter', 'dragover'].forEach(eventName => {
-        document.body.addEventListener(eventName, () => {
-          globalDragOverlay.classList.add('active');
-        }, false);
-      });
-
-      ['dragleave', 'drop'].forEach(eventName => {
-        document.body.addEventListener(eventName, () => {
-          globalDragOverlay.classList.remove('active');
-        }, false);
-      });
-
-      document.body.addEventListener('drop', e => {
-        const files = e.dataTransfer.files;
-        if (files.length) {
-          handleFiles(files);
-        }
-      }, false);
-
-      async function handleFiles(files) {
-        if (files.length > 1) {
-          showFileError('Please upload only one file at a time');
-          return;
-        }
-
-        const file = files[0];
-
-        if (file.size > maxFileSize) {
-          showFileError('File size exceeds 21MB limit');
-          return;
-        }
-
-        const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
-        if (!allowedExtensions.includes(fileExtension)) {
-          showFileError('Please upload STL, 3MF, OBJ, STEP, or STP files only');
-          return;
-        }
-
-        const dataTransfer = new DataTransfer();
-        dataTransfer.items.add(file);
-        fileInput.files = dataTransfer.files;
-
-        const event = new Event('change', { bubbles: true });
-        fileInput.dispatchEvent(event);
-
-        clearFileError();
-        showFileSuccess(`"${file.name}" selected`);
-      }
-    }
-
-    function showFileError(message) {
-      const fileError = document.getElementById('fileError');
-      fileError.textContent = message;
-      fileError.className = 'file-error error';
-      fileError.style.display = 'block';
-    }
-
-    function showFileSuccess(message) {
-      const fileError = document.getElementById('fileError');
-      fileError.textContent = message;
-      fileError.className = 'file-error success';
-      fileError.style.display = 'block';
-      setTimeout(() => {
-        if (fileError.textContent === message) {
-          fileError.style.display = 'none';
-        }
-      }, 3000);
-    }
-
-    function clearFileError() {
-      const fileError = document.getElementById('fileError');
-      fileError.style.display = 'none';
-      fileError.textContent = '';
-    }
-
-    function validateFile() {
-      const fileInput = document.getElementById('file');
-      const file = fileInput.files[0];
-
-      if (!file) {
-        showFileError('Please select a file');
-        return false;
-      }
-
-      if (file.size > maxFileSize) {
-        showFileError('File size exceeds 21MB limit');
-        return false;
-      }
-
-      const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
-      if (!allowedExtensions.includes(fileExtension)) {
-        showFileError('Please upload STL, 3MF, OBJ, STEP, or STP files only');
-        return false;
-      }
-
-      return true;
-    }
-
-    function handleFormSubmit(event) {
-      event.preventDefault();
-
-      if (!validateFile()) {
-        return false;
-      }
-
-      showLoadingScreen();
-      submitFormViaAjax();
-    }
-
-    function showLoadingScreen() {
+  function showLoadingScreen() {
       const overlay = document.getElementById('loadingOverlay');
-      const submitBtn = document.getElementById('submitBtn');
       const sidebarToggle = document.getElementById('sidebarToggle');
-      const fileName = document.getElementById('file').files[0].name;
+      const fileInput = document.getElementById('file-input');
+      const fileName = fileInput.files[0] ? fileInput.files[0].name : 'model';
 
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Processing...';
+      document.getElementById('slice-btn').disabled = true;
 
-      // Hide sidebar toggle during loading
       if (sidebarToggle) sidebarToggle.style.display = 'none';
 
       document.getElementById('fileName').textContent = `"${fileName}"`;
@@ -417,99 +1636,42 @@
       let rCount = 3;
       clearInterval(brrrInterval);
       brrrInterval = setInterval(() => {
-        rCount++;
-        document.getElementById('brrrText').textContent = 'Br' + 'r'.repeat(rCount);
+          rCount++;
+          document.getElementById('brrrText').textContent = 'Br' + 'r'.repeat(rCount);
       }, 120);
-    }
+  }
 
-    function hideLoadingScreen() {
+  function hideLoadingScreen() {
       document.getElementById('loadingOverlay').style.display = 'none';
-      document.getElementById('submitBtn').disabled = false;
-      document.getElementById('submitBtn').textContent = 'Slice!';
-      // Restore sidebar toggle
+      document.getElementById('slice-btn').disabled = false;
       const sidebarToggle = document.getElementById('sidebarToggle');
       if (sidebarToggle) sidebarToggle.style.display = '';
       clearInterval(brrrInterval);
-    }
+  }
 
-    function submitFormViaAjax() {
-      const form = document.getElementById('sliceForm');
-      const formData = new FormData(form);
-
-      fetch('/price', {
-        method: 'POST',
-        body: formData,
-        redirect: 'follow'
-      })
-      .then(response => {
-        // Get the final URL after redirect
-        const finalUrl = response.url;
-        return response.text().then(html => ({ html, finalUrl }));
-      })
-      .then(({ html, finalUrl }) => {
-        hideLoadingScreen();
-        if (html.includes('<!DOCTYPE html>') || html.includes('<html')) {
-          // Update browser URL to match the redirect destination
-          if (finalUrl && finalUrl !== window.location.href) {
-            window.history.pushState({}, '', finalUrl);
-          }
-          document.documentElement.innerHTML = html;
-          // Re-run ALL scripts in the new page (both inline and external)
-          const scripts = document.querySelectorAll('script');
-          scripts.forEach(script => {
-            const newScript = document.createElement('script');
-            if (script.src) {
-              newScript.src = script.src;
-            } else {
-              // Inline script - copy the content
-              newScript.textContent = script.textContent;
-            }
-            if (script.type) newScript.type = script.type;
-            // Remove old script and append new one to execute it
-            script.parentNode.removeChild(script);
-            document.body.appendChild(newScript);
-          });
-        } else {
-          showFileError('Error: ' + html);
-        }
-      })
-      .catch(error => {
-        hideLoadingScreen();
-        showFileError('Error: ' + error.message);
-        console.error('Error:', error);
-      });
-    }
-
-    window.addEventListener('beforeunload', () => clearInterval(brrrInterval));
-
-    // Initialize form handlers
-    document.addEventListener('DOMContentLoaded', function() {
-      initDragAndDrop();
-      document.getElementById('sliceForm').addEventListener('submit', handleFormSubmit);
-
-      document.getElementById('file').addEventListener('change', async function(e) {
-        const file = e.target.files[0];
-        clearFileError();
-
-        if (file) {
-          if (file.size > maxFileSize) {
-            showFileError('File size exceeds 21MB limit');
-            this.value = '';
-            return;
-          }
-
-          const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
-          if (!allowedExtensions.includes(fileExtension)) {
-            showFileError('Please upload STL, 3MF, OBJ, STEP, or STP files only');
-            this.value = '';
-            return;
-          }
-
-          showFileSuccess(`"${file.name}" selected`);
-        }
-      });
-    });
+  window.addEventListener('beforeunload', () => clearInterval(brrrInterval));
   </script>
+
+  <!-- Footer -->
+  <footer class="footer">
+      <div class="footer-content">
+          <p>POD21 - The decentralized 3D printing network</p>
+          <div class="footer-social">
+              <a href="https://github.com/gobrrrme/Pod21" target="_blank" rel="noopener" class="social-link" title="GitHub">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+              </a>
+              <a href="https://njump.me/bot@pod21.com" target="_blank" rel="noopener" class="social-link" title="Nostr">
+                  <svg viewBox="0 0 256 256" fill="currentColor"><path d="M172.77 67.28C162.9 59.73 150.21 55 137 55c-35.29 0-64 28.71-64 64 0 8.28 1.59 16.19 4.46 23.46L60.19 185.2c-4.11 10.09.69 21.61 10.78 25.72l.15.06c10.1 4.1 21.61-.7 25.71-10.79l16.96-41.64c8.21 4.87 17.74 7.68 27.93 7.68 30.3 0 55-24.7 55-55 0-19.79-10.49-37.17-26.23-46.87l17.51-43c4.1-10.09-.7-21.61-10.79-25.71l-.15-.06c-10.1-4.11-21.61.69-25.72 10.78l-17.71 43.49c3.09-.24 6.22-.36 9.39-.36zm-35.77 83c-14.34 0-26-11.66-26-26s11.66-26 26-26 26 11.66 26 26-11.66 26-26 26z"/></svg>
+              </a>
+              <a href="https://x.com/Printer_Gobrrr" target="_blank" rel="noopener" class="social-link" title="X">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              </a>
+              <a href="https://gobrrr.me" target="_blank" rel="noopener" class="social-link" title="gobrrr.me">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+              </a>
+          </div>
+      </div>
+  </footer>
 
   <!-- Unified Sidebar JavaScript -->
   {% include "includes/sidebar_js.html" %}

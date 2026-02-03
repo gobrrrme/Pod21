@@ -26,6 +26,67 @@ from datetime import datetime, timedelta
 slice_results_cache = {}
 CACHE_EXPIRY_MINUTES = 60
 
+# Country name normalization to English
+COUNTRY_NAME_MAP = {
+    # German
+    "österreich": "Austria",
+    "deutschland": "Germany",
+    "schweiz": "Switzerland",
+    "schweiz/suisse/svizzera/svizra": "Switzerland",
+    # French
+    "suisse": "Switzerland",
+    "allemagne": "Germany",
+    "autriche": "Austria",
+    # Italian
+    "svizzera": "Switzerland",
+    "austria": "Austria",
+    "germania": "Germany",
+    # Portuguese
+    "brasil": "Brazil",
+    # Spanish
+    "alemania": "Germany",
+    "suiza": "Switzerland",
+    # Dutch
+    "zwitserland": "Switzerland",
+    "duitsland": "Germany",
+    "oostenrijk": "Austria",
+    # Common variations
+    "usa": "United States",
+    "u.s.a.": "United States",
+    "u.s.": "United States",
+    "uk": "United Kingdom",
+    "u.k.": "United Kingdom",
+    "england": "United Kingdom",
+    "nederland": "Netherlands",
+    "holland": "Netherlands",
+    "belgien": "Belgium",
+    "belgique": "Belgium",
+    "tschechien": "Czech Republic",
+    "česko": "Czech Republic",
+    "polska": "Poland",
+    "polen": "Poland",
+    "magyarország": "Hungary",
+    "ungarn": "Hungary",
+    "españa": "Spain",
+    "spanien": "Spain",
+    "frankreich": "France",
+    "italien": "Italy",
+    "italia": "Italy",
+    "日本": "Japan",
+    "中国": "China",
+}
+
+def normalize_country(country: str) -> str:
+    """Normalize country name to English"""
+    if not country:
+        return country
+    # Check direct match (case-insensitive)
+    lower = country.lower().strip()
+    if lower in COUNTRY_NAME_MAP:
+        return COUNTRY_NAME_MAP[lower]
+    # Return original with title case if not in map
+    return country.strip()
+
 import re
 
 def extract_filament_density(gcode_content: str) -> float:
@@ -1053,13 +1114,52 @@ async def tos_page(request: Request):
     return templates.TemplateResponse("tos.html", {"request": request})
 
 
+# Hidden test pages (not linked anywhere)
+@app.get("/test/viewer", response_class=HTMLResponse, include_in_schema=False)
+async def test_viewer_page(request: Request):
+    """3D viewer test page - hidden from navigation"""
+    return templates.TemplateResponse("test/viewer.html", {"request": request})
+
+
 @app.get("/providers", response_class=HTMLResponse)
 async def providers_page(request: Request):
     """Provider listing page"""
     from db import ProviderRepository
+    from nostr_auth import hex_to_npub
     async with get_session() as session:
-        providers = await ProviderRepository.get_active_for_globe(session)
-        countries = list(set(p.country for p in providers if p.country))
+        providers_raw = await ProviderRepository.get_active_for_globe(session)
+
+    # Normalize country names and build provider list with normalized data
+    providers = []
+    for p in providers_raw:
+        # Convert hex pubkey to npub for njump links
+        npub = None
+        if p.nostr_npub:
+            npub = p.nostr_npub
+        elif p.nostr_pubkey:
+            try:
+                npub = hex_to_npub(p.nostr_pubkey)
+            except Exception:
+                npub = None
+
+        providers.append({
+            "id": p.id,
+            "name": p.name,
+            "nostr_picture": p.nostr_picture,
+            "logo_url": p.logo_url,
+            "nostr_nip05": p.nostr_nip05,
+            "nostr_npub": npub,
+            "nostr_pubkey": p.nostr_pubkey,
+            "nostr_about": p.nostr_about,
+            "bio": p.bio,
+            "state": p.state,
+            "country": normalize_country(p.country),
+            "total_orders": p.total_orders,
+            "rating": p.rating,
+        })
+
+    # Get unique normalized country names
+    countries = sorted(set(p["country"] for p in providers if p["country"]))
 
     return templates.TemplateResponse(
         "providers.html",
@@ -1067,7 +1167,8 @@ async def providers_page(request: Request):
             "request": request,
             "providers": providers,
             "provider_count": len(providers),
-            "country_count": len(countries)
+            "country_count": len(countries),
+            "countries": countries
         }
     )
 

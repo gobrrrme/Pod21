@@ -1,0 +1,69 @@
+# Environment files (contain secrets)
+.env
+.env.local
+.env.production
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+ENV/
+env/
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+postgres-data/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+logs/
+*.log
+
+# Temp files
+temp/
+tmp/
+*.tmp
+
+# Exports and uploads
+exports/
+uploads/
+quarantine/
+
+# Docker volumes (local)
+data/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test files
+.pytest_cache/
+.coverage
+htmlcov/
+templates/test/
+
+# Slicer test files
+files/slicer/input/
+files/slicer/output/
+
+# Secrets (never commit these)
+*.pem
+*.key
+credentials.json
+secrets.json

@@ -385,7 +385,7 @@ General guidelines and things to remember when building Pod21.com - The decentra
 - We want an easy way for the site to autotranslate at some point in the future
 - We need maximum SEO optimization in form of metatags and alt descriptions for everything which often reference the pod21.com domain, all the things that are not seen by users but make a big difference, be my SEO guru
 - Whenever a user profile or provider profile is displayed on the site it must contain: nostr pfp, bio (truncated), nostr name and nip05 name, tiny copy button for npub, klick on nostr name opens new tab to njump.me/npub, follow and zap icons which work, read up on nostr zaps,. Below the social/nostr info, a small section which marks providers and makes them stand out visually, a nostr purple badge with white checkmark signals that they are approved providers, unapproved are red.
-- We use docker compose v2 and docker commands need sudo so you cannot execute them but can give me the correct commands to do so
+- We use docker compose v2 and docker commands do NOT need sudo anymore
 - You can question my ideas and offer superior ways to solve problems, you try to be as efficient as possible and we avoid debug loops
 - Double check everything
 
@@ -393,5 +393,5 @@ General guidelines and things to remember when building Pod21.com - The decentra
 
 
 
-**Last Updated:** 2026-01-17
+**Last Updated:** 2026-02-02
 **Containers:** web, admin, nostr-bot, slicer, db

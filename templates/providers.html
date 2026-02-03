@@ -46,6 +46,55 @@
             color: #888;
             font-size: 0.9rem;
         }
+
+        .provider-nip05 {
+            color: #9b59b6;
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: color 0.2s;
+            display: block;
+        }
+
+        .provider-nip05:hover {
+            color: #b97cdb;
+            text-decoration: underline;
+        }
+
+        .provider-npub {
+            color: #666;
+            text-decoration: none;
+            font-size: 0.75rem;
+            font-family: monospace;
+            transition: color 0.2s;
+            display: block;
+            margin-top: 2px;
+        }
+
+        .provider-npub:hover {
+            color: #888;
+            text-decoration: underline;
+        }
+
+        .country-filter {
+            min-width: 200px;
+            padding: 12px 14px;
+            background: #1a1a1a;
+            border: 2px solid #333;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .country-filter:focus {
+            outline: none;
+            border-color: #ff931c;
+        }
+
+        .country-filter:hover {
+            border-color: #555;
+        }
     </style>
 </head>
 <body>
@@ -86,10 +135,22 @@
         </div>
     </div>
 
+    <!-- Country Filter -->
+    {% if providers and countries|length > 1 %}
+    <div class="filter-bar" style="margin-bottom: 30px; text-align: center;">
+        <select id="countryFilter" class="country-filter">
+            <option value="">All Countries</option>
+            {% for country in countries|sort %}
+            <option value="{{ country }}">{{ country }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+
     {% if providers %}
     <div class="pod-grid pod-grid--auto">
         {% for provider in providers %}
-        <div class="pod-card pod-card--provider pod-card--interactive">
+        <div class="pod-card pod-card--provider pod-card--interactive" data-country="{{ provider.country or '' }}">
             <div class="provider-header">
                 {% if provider.nostr_picture %}
                 <img src="{{ provider.nostr_picture }}" alt="{{ provider.name }}" class="provider-avatar">
@@ -102,6 +163,9 @@
                     <h3>{{ provider.name }}</h3>
                     {% if provider.nostr_nip05 %}
                     <div class="provider-nip05">{{ provider.nostr_nip05 }}</div>
+                    {% endif %}
+                    {% if provider.nostr_npub %}
+                    <a href="https://njump.me/{{ provider.nostr_npub }}" target="_blank" rel="noopener" class="provider-npub" title="View Nostr profile">{{ provider.nostr_npub[:20] }}...</a>
                     {% endif %}
                 </div>
             </div>
@@ -157,6 +221,28 @@
 
 <!-- Unified Sidebar JavaScript -->
 {% include "includes/sidebar_js.html" %}
+
+<!-- Country Filter JavaScript -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const filter = document.getElementById('countryFilter');
+    if (!filter) return;
+
+    filter.addEventListener('change', function() {
+        const selectedCountry = this.value;
+        const cards = document.querySelectorAll('.pod-card--provider');
+
+        cards.forEach(function(card) {
+            const country = card.getAttribute('data-country');
+            if (!selectedCountry || country === selectedCountry) {
+                card.style.display = '';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    });
+});
+</script>
 
 </body>
 </html>

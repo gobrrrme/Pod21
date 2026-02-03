@@ -1,0 +1,72 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.venv/
+ENV/
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local
+*.env
+
+# Temp files
+temp/
+exports/
+quarantine/
+*.log
+*.tmp
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.docker/
+
+# Deploy scripts
+deploy/
+
+# Tests
+tests/
+test_*.py
+pytest.ini
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Documentation
+*.md
+docs/
+README*
+LICENSE*
+
+# Data files
+*.db
+*.sqlite
+*.sqlite3
+data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# WordPress plugin (separate build)
+wordpress-plugin/

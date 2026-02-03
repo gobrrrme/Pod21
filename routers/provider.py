@@ -67,13 +67,13 @@ async def register_provider(
         if provider_dict.get("lightning_address"):
             provider_dict["lightning_address"] = encrypt(provider_dict["lightning_address"])
 
-        # Create provider (auto-approved for testing, change to PENDING for production)
+        # Create provider with PENDING status - requires admin approval
         provider = await ProviderRepository.create(
             session,
             {
                 **provider_dict,
-                "status": ProviderStatusEnum.APPROVED,  # Auto-approve for testing
-                "is_active": True  # Auto-activate for testing
+                "status": ProviderStatusEnum.PENDING,
+                "is_active": False
             }
         )
 
@@ -89,6 +89,32 @@ async def register_provider(
         )
 
         logger.info(f"New provider registered: {provider.name} ({provider.id})")
+
+        # Notify admin and provider via Nostr bot (async, don't block)
+        try:
+            import httpx
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                # Notify admin of new registration
+                await client.post(
+                    f"{settings.nostr_bot_url}/notify/admin/new-provider",
+                    json={
+                        "admin_pubkey": settings.admin_pubkey,
+                        "provider_name": provider.name,
+                        "provider_id": provider.id,
+                        "state": provider.state,
+                        "country": provider.country
+                    }
+                )
+                # Confirm registration to provider
+                await client.post(
+                    f"{settings.nostr_bot_url}/notify/provider/registered",
+                    json={
+                        "provider_pubkey": provider_data.nostr_pubkey,
+                        "provider_name": provider.name
+                    }
+                )
+        except Exception as e:
+            logger.warning(f"Failed to send registration notifications via Nostr: {e}")
 
         return ProviderResponse.model_validate(_provider_to_response(provider))
 
@@ -399,6 +425,10 @@ async def update_order_status(
     allowed_statuses = ["printing", "shipped"]
     if status not in allowed_statuses:
         raise HTTPException(400, f"Invalid status. Allowed: {allowed_statuses}")
+
+    # Require tracking number for shipped status
+    if status == "shipped" and not tracking_number:
+        raise HTTPException(400, "Tracking number is required to mark order as shipped")
 
     async with get_session() as session:
         order = await OrderRepository.get_by_uuid(session, order_uuid)

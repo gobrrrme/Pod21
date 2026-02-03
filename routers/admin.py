@@ -197,6 +197,21 @@ async def approve_provider(
 
         logger.info(f"Provider {provider.name} approved by admin {user['username']}")
 
+        # Notify provider of approval via Nostr bot
+        if provider.nostr_pubkey:
+            try:
+                import httpx
+                async with httpx.AsyncClient(timeout=5.0) as client:
+                    await client.post(
+                        f"{settings.nostr_bot_url}/notify/provider/approved",
+                        json={
+                            "provider_pubkey": provider.nostr_pubkey,
+                            "provider_name": provider.name
+                        }
+                    )
+            except Exception as e:
+                logger.warning(f"Failed to notify provider of approval via Nostr: {e}")
+
         return APIResponse(
             success=True,
             message=f"Provider {provider.name} approved"

@@ -11,7 +11,23 @@
 {% if request.query_params.get('saved') %}
 <div class="alert alert-success">Changes saved.</div>
 {% endif %}
-{% if request.query_params.get('error') %}
+{% if request.query_params.get('payout_created') %}
+<div class="alert alert-success">Payout request created! Approve it in BTCPay Server.</div>
+{% endif %}
+{% if request.query_params.get('payout_reset') %}
+<div class="alert alert-success">Payout ID cleared. You can now create a new payout request.</div>
+{% endif %}
+{% if request.query_params.get('error') == 'tracking_required' %}
+<div class="alert alert-danger">Tracking number is required to mark this order as shipped. Please add tracking info first.</div>
+{% elif request.query_params.get('error') == 'payout_exists' %}
+<div class="alert alert-warning">Payout already exists for this order.</div>
+{% elif request.query_params.get('error') == 'not_paid' %}
+<div class="alert alert-danger">Cannot create payout - order not paid yet.</div>
+{% elif request.query_params.get('error') == 'no_lightning' %}
+<div class="alert alert-danger">Cannot create payout - provider has no lightning address.</div>
+{% elif request.query_params.get('error') == 'payout_failed' %}
+<div class="alert alert-danger">Failed to create payout. Check BTCPay configuration.</div>
+{% elif request.query_params.get('error') %}
 <div class="alert alert-danger">Error: {{ request.query_params.get('error') }}</div>
 {% endif %}
 
@@ -95,6 +111,64 @@
                 </div>
                 <button type="submit" class="btn btn-primary" style="width: 100%;">Save Tracking</button>
             </form>
+        </div>
+
+        <!-- Provider Payout -->
+        <div class="card">
+            <h2>Provider Payout</h2>
+            <table style="margin-bottom: 15px;">
+                <tr>
+                    <td style="width: 100px; color: #888;">Amount</td>
+                    <td><strong>{{ "{:,}".format(order.provider_payout_sats or 0) }} sats</strong></td>
+                </tr>
+                <tr>
+                    <td style="color: #888;">Status</td>
+                    <td>
+                        {% if payout_status == 'Completed' %}
+                        <span class="badge badge-success">Paid</span>
+                        {% elif payout_status == 'AwaitingApproval' %}
+                        <span class="badge badge-warning">Awaiting Approval</span>
+                        {% elif payout_status == 'InProgress' %}
+                        <span class="badge badge-primary">In Progress</span>
+                        {% elif payout_status == 'Cancelled' %}
+                        <span class="badge badge-danger">Cancelled</span>
+                        {% elif payout_status == 'NotFound' %}
+                        <span class="badge badge-danger">Not Found in BTCPay</span>
+                        {% elif order.btcpay_payout_id %}
+                        <span class="badge badge-secondary">Unknown</span>
+                        {% else %}
+                        <span class="badge badge-secondary">Not Created</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% if order.btcpay_payout_id %}
+                <tr>
+                    <td style="color: #888;">Payout ID</td>
+                    <td><code style="font-size: 0.85em;">{{ order.btcpay_payout_id }}</code></td>
+                </tr>
+                {% endif %}
+            </table>
+
+            {% if not order.btcpay_payout_id and order.payment_status|lower == 'paid' %}
+            <form method="POST" action="/orders/{{ order.id }}/payout" onsubmit="return confirm('Create payout of {{ '{:,}'.format(order.provider_payout_sats or 0) }} sats to provider?');">
+                <button type="submit" class="btn btn-success" style="width: 100%;">Create Payout Request</button>
+            </form>
+            <p class="text-muted text-small" style="margin-top: 8px;">Creates a payout in BTCPay that requires manual approval.</p>
+            {% elif payout_status == 'Completed' %}
+            <p class="text-muted text-small">Provider has been paid.</p>
+            {% elif payout_status in ['Cancelled', 'NotFound'] %}
+            <p class="text-muted text-small" style="margin-bottom: 10px;">Payout was cancelled or not found. Reset to create a new one.</p>
+            <form method="POST" action="/orders/{{ order.id }}/payout/reset" onsubmit="return confirm('Reset payout ID to create a new payout?');">
+                <button type="submit" class="btn btn-secondary" style="width: 100%;">Reset Payout</button>
+            </form>
+            {% elif order.btcpay_payout_id %}
+            <p class="text-muted text-small" style="margin-bottom: 10px;">Approve this payout in BTCPay Server to send funds to the provider.</p>
+            <form method="POST" action="/orders/{{ order.id }}/payout/reset" onsubmit="return confirm('Reset payout ID? Use this if the payout was cancelled in BTCPay.');">
+                <button type="submit" class="btn btn-secondary" style="width: 100%;">Reset Payout</button>
+            </form>
+            {% elif order.payment_status|lower != 'paid' %}
+            <p class="text-muted text-small">Order must be paid before creating a payout.</p>
+            {% endif %}
         </div>
 
         <!-- Danger Zone -->
