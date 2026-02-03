@@ -5,17 +5,30 @@
 {% block head %}
 <style>
     .profile-container {
-        max-width: 600px;
+        max-width: 800px;
         margin: 40px auto;
         padding: 20px;
     }
 
-    .profile-card {
+    .profile-container *,
+    .profile-container *::before,
+    .profile-container *::after {
+        box-sizing: border-box;
+    }
+
+    .edit-profile-card {
         background: #212121;
         border: 4px solid #000;
         border-radius: 20px;
         padding: 30px;
-        box-shadow: 8px 8px 0px 0px rgba(0, 0, 0, 1);
+        box-shadow: 8px 8px 0px 0px #000;
+        outline: none;
+        display: block;
+    }
+
+    .edit-profile-card form {
+        width: 100%;
+        max-width: 100%;
     }
 
     .profile-header {
@@ -24,7 +37,7 @@
         gap: 20px;
         margin-bottom: 30px;
         padding-bottom: 20px;
-        border-bottom: 2px solid #333;
+        border-bottom: 2px solid #000;
     }
 
     .profile-picture {
@@ -74,10 +87,14 @@
         margin-bottom: 20px;
         padding-bottom: 10px;
         border-bottom: 1px solid #333;
+        width: 100%;
+        box-sizing: border-box;
     }
 
     .form-group {
         margin-bottom: 20px;
+        width: 100%;
+        box-sizing: border-box;
     }
 
     .form-group label {
@@ -123,11 +140,16 @@
         display: flex;
         gap: 15px;
         margin-top: 30px;
+        width: 100%;
+        box-sizing: border-box;
+        align-items: center;
     }
 
     .submit-btn {
         flex: 1;
-        padding: 16px;
+        padding: 0 16px;
+        height: 57px;
+        margin: 0;
         background: #ff931c;
         color: #000;
         border: 4px solid #000;
@@ -137,6 +159,11 @@
         cursor: pointer;
         transition: all 0.3s ease;
         box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 1);
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        vertical-align: middle;
     }
 
     .submit-btn:hover {
@@ -146,22 +173,30 @@
     }
 
     .back-btn {
-        padding: 16px 24px;
-        background: transparent;
-        color: #888;
-        border: 2px solid #444;
+        padding: 0 32px;
+        height: 57px;
+        margin: 0;
+        background: #333;
+        color: #fff;
+        border: 4px solid #000;
         border-radius: 42px;
-        font-size: 1rem;
+        font-size: 1.1rem;
+        font-weight: bold;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: all 0.3s ease;
         text-decoration: none;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
+        box-shadow: 6px 6px 0px 0px rgba(0, 0, 0, 1);
+        box-sizing: border-box;
+        vertical-align: middle;
     }
 
     .back-btn:hover {
-        color: #fff;
-        border-color: #666;
+        background: #444;
+        transform: translate(-2px, -2px);
+        box-shadow: 8px 8px 0px 0px rgba(0, 0, 0, 1);
     }
 
     .success-message {
@@ -186,7 +221,7 @@
 
 {% block content %}
 <div class="profile-container">
-    <div class="profile-card">
+    <div class="edit-profile-card">
         <div class="profile-header">
             {% if provider.nostr_picture %}
             <img src="{{ provider.nostr_picture }}" alt="Profile" class="profile-picture">
@@ -216,8 +251,7 @@
                        value="{{ provider.lightning_address }}" required
                        placeholder="yourname@getalby.com">
                 <p class="form-hint">
-                    You receive 95% of every order here.
-                    <a href="https://lightningaddress.com" target="_blank">What's a Lightning Address?</a>
+                    You receive 95% of every order here. <a href="https://lightningaddress.com" target="_blank">What's a Lightning Address?</a>
                 </p>
             </div>
 
