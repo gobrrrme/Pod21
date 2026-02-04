@@ -1171,13 +1171,18 @@ textarea::placeholder {
     font-size: 1rem;
 }
 
-/* Footer */
+/* Footer - fixed at bottom, centered over full viewport */
 .footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
     text-align: center;
     padding: 20px;
     color: #c4c4c4;
     font-size: 0.9rem;
-    margin-top: auto;
+    z-index: 100;
+    background: rgba(26, 26, 26, 0.95);
 }
 
 .footer a {
